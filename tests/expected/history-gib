@@ -1,4 +1,4 @@
- nascheck  1 Disks  2 System  3 Packages  4 Health  CRITICAL · 4 disks · 2 pools · 4 with findings   daemon 0 min ago
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health                                   CRITICAL  daemon 0 min ago
 ┌─ Health ───────────────────────────────────────────────────────────────────────── 3 critical · 10 warnings · 5 notes ┐
 │ ✖ CRIT  backup  pool is DEGRADED                                                                                     │
 │ ✖ CRIT  backup  da2 is OFFLINE                                                                                       │

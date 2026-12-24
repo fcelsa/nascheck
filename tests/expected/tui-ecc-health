@@ -1,4 +1,4 @@
- nascheck  1 Disks  2 System  3 Packages  4 Health         CRITICAL · 4 disks · 2 pools · 5 with findings   live read
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 5 with findings   live read
 ┌─ Health ────────────────────────────────────────────────────────────────────────── 4 critical · 8 warnings · 5 notes ┐
 │ ✖ CRIT  backup  pool is DEGRADED                                                                                     │
 │ ✖ CRIT  backup  da2 is OFFLINE                                                                                       │

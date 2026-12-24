@@ -1,4 +1,4 @@
- nascheck  1 Disks  2 System  3 Packages  4 Health         CRITICAL · 4 disks · 2 pools · 4 with findings   live read
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 4 with findings   live read
 ┌─ Packages ───────────────────────────────────── 9 installed (6 dpkg, 3 snap) · 4 by hand · 2 dependencies · 3 system ┐
 │ Search   type to search names and descriptions                                                                       │
 │ 9 packages · sorted by date                                               ● by hand  ○ dependency  ◆ system          │

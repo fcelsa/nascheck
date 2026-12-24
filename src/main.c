@@ -11,9 +11,6 @@
 #include "data.h"
 #include "tui.h"
 
-#ifndef NASCHECK_VERSION
-#define NASCHECK_VERSION "dev"
-#endif
 #ifndef NASCHECK_CONF
 #define NASCHECK_CONF "/usr/local/etc/nascheck.conf"
 #endif

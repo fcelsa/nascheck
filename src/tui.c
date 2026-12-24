@@ -255,25 +255,20 @@ init_colors(void)
 		    i == C_SEL ? (rich ? 237 : COLOR_WHITE) : -1);
 }
 
-/* Tabs on the left; host, overall state, data age and clock on the right. */
+/* Version and tabs on the left; overall state, data age and clock on the right. */
 static void
 header(struct tui *t)
 {
-	char right[192], clock[8] = "", age[48] = "";
+	/* Snapshots must not change with every release. */
+	const char *version = t->snapshot ? "X.Y.Z" : NASCHECK_VERSION;
+	char right[192], brief[96], clock[8] = "", age[48] = "";
 	const struct set *s = &t->set;
 	enum level worst = LEVEL_OK;
 	struct tm tm;
 	time_t now = time(NULL);
 	size_t i, warns = 0;
-	int x, cols;
+	int x, cols, bcols;
 	long silence;
-
-	x = tui_text(t, 0, 0, COLS, COLOR_PAIR(C_ACCENT) | A_BOLD,
-	    " nascheck ");
-	for (i = 0; i < (size_t)NPAGES; i++)
-		x += tui_text(t, 0, x, COLS - x, (int)i == t->page ?
-		    COLOR_PAIR(C_SEL) | A_BOLD : COLOR_PAIR(C_DIM),
-		    " %zu %s ", i + 1, pages[i]->name);
 
 	/* The disks, the pools, then the memory. */
 	for (i = 0; i <= s->n + s->zfs.n; i++) {
@@ -298,15 +293,31 @@ header(struct tui *t)
 		localtime_r(&now, &tm);
 		strftime(clock, sizeof(clock), "%H:%M", &tm);
 	}
-	/* The full summary, or a shorter one on a narrow screen. */
+	snprintf(brief, sizeof(brief), "%s  %s  %s ", level_name(worst), age,
+	    clock);
+	fit_bytes(brief, COLS, &bcols);
+
+	/* The version gives way to the brief summary on a narrow screen. */
+	x = tui_text(t, 0, 0, COLS, COLOR_PAIR(C_ACCENT) | A_BOLD,
+	    " nascheck ");
+	for (cols = x, i = 0; i < (size_t)NPAGES; i++)
+		cols += (int)strlen(pages[i]->name) + 4;
+	if (cols + (int)strlen(version) + 1 + bcols < COLS)
+		x += tui_text(t, 0, x, COLS - x, COLOR_PAIR(C_ACCENT), "%s ",
+		    version);
+	for (i = 0; i < (size_t)NPAGES; i++)
+		x += tui_text(t, 0, x, COLS - x, (int)i == t->page ?
+		    COLOR_PAIR(C_SEL) | A_BOLD : COLOR_PAIR(C_DIM),
+		    " %zu %s ", i + 1, pages[i]->name);
+
+	/* The full summary if it fits, or the brief one. */
 	snprintf(right, sizeof(right), "%s %s %zu disks %s %zu pools %s "
 	    "%zu with findings   %s  %s ", level_name(worst), t->sym->sep, s->n,
 	    t->sym->sep, s->zfs.n, t->sym->sep, warns, age, clock);
 	fit_bytes(right, COLS, &cols);
 	if (x + cols >= COLS) {
-		snprintf(right, sizeof(right), "%s  %s  %s ", level_name(worst),
-		    age, clock);
-		fit_bytes(right, COLS, &cols);
+		memcpy(right, brief, sizeof(brief));
+		cols = bcols;
 	}
 	if (x + cols < COLS) {
 		x = COLS - cols;

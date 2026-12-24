@@ -1,4 +1,4 @@
- nascheck  1 Disks  2 System  3 Packages  4 Health        CRITICAL  live read
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health  CRITICAL  live read
 ┌─ Devices ──────────────────┐┌─ tank ──────────────────────────────── WARNING ┐
 │ DISKS                 °C   ││ ONLINE · 4.0T usable (4.0T raw) · 85% used · s │
 │ ● ada0   HDD   4.0T    41  ││                                                │

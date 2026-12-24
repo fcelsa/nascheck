@@ -8,6 +8,10 @@
 #include "data.h"
 #include "db.h"
 
+#ifndef NASCHECK_VERSION
+#define NASCHECK_VERSION "dev"
+#endif
+
 struct tui;
 
 /*
