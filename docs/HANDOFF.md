@@ -8,17 +8,16 @@ file when it no longer tells the truth, or delete it.
 
 - 1.0.0 was released on 2026-11-08, with static binaries for FreeBSD amd64
   and Linux x86_64 and aarch64. No issues, no known bugs.
-- On main after the tag, not released: `NASCHECK_DEMO`, the README's
-  introduction and animation, `NASCHECK_NOW` for the tests. CHANGELOG.md
-  has no section for them yet.
+- On main after the tag, not released (CHANGELOG.md, "Unreleased"): ECC
+  memory errors, the unit of the data written by some SSDs,
+  `NASCHECK_DEMO`; for the tests `NASCHECK_NOW`.
 - Four pages: Disks, System, Packages, Health.
 
 ## Next
 
-1. ECC memory errors, the one feature agreed for the next version: EDAC on
-   Linux (`/sys/devices/system/edac/mc/mc*/ce_count`, `ue_count`), MCA on
-   FreeBSD (harder). A line on the System page, a finding on Health and
-   in `check`.
+1. ECC on real errors: the NAS (Xeon X3470) has none, so on FreeBSD only
+   the decoding is tested, with records written by hand. AMD's codes are
+   not recognized on FreeBSD.
 2. To make it known, proposed and not started: an AUR package, a FreeBSD
    port (`sysutils/nascheck`), posts for Reddit and Hacker News.
    `docs/social-preview.png` is to be uploaded by hand in the repository
@@ -28,17 +27,15 @@ Ideas left aside: kernel I/O errors traced to their disk, power-on hours
 when a disk was first seen, NVMe vdevs on FreeBSD (`nda`) mapped to their
 controller, vulnerable packages through `pkg audit`.
 
-## Seen on the NAS on 2026-11-08
+## Seen on the NAS on 2026-12-24
 
-Check whether they still hold:
+The pools were rebuilt in November (forge, vault, wdpu6, zroot) and the
+bad disks replaced; the names adaN changed.
 
-- ada2: last self-test failed, 28 pending sectors; to be replaced
-  (raidz2 pool, no data lost).
-- ada5: 14 CRC errors, a cable or bay.
-- ada7: 93 reallocated sectors, to be watched.
-- openasrz: newest snapshot 190 days old; wdpu6: never scrubbed.
+- No critical problem. Seven warnings, all about old snapshots: wdpu6
+  (six datasets, 40 to 44 days) and zroot. forge and vault have none.
+- CRC errors, not growing: ada5 14, ada2 850.
 
-No capture has the snapshots of the NAS yet: the script records them, the
-next capture will. The history of the daemon is now weeks long, so the
-trends (SSD wear, pool growth) can be judged on real data for the first
-time.
+The fixtures are still those of November 8. A new capture has the
+snapshots, and masks the serials in GPT labels and devids. Git's history
+still holds the old labels.

@@ -9,7 +9,7 @@
 #include "tui.h"
 #include "wcurses.h"
 
-/* One line: a finding of a disk or pool, or a note (level -1). */
+/* One line: a finding of a disk, pool or memory, or a note (level -1). */
 struct item {
 	const char	*subject;
 	const char	*text;
@@ -53,7 +53,7 @@ worst_first(const void *a, const void *b)
 	return x->order < y->order ? -1 : x->order > y->order;
 }
 
-/* Gather the findings of every disk and pool, then the notes. */
+/* Gather the findings of the disks, the pools, the memory; then the notes. */
 static void
 collect(const struct set *s)
 {
@@ -71,6 +71,9 @@ collect(const struct set *s)
 			if (add(s->zfs.pools[i].name, s->ph[i].f[k].text,
 			    (int)s->ph[i].f[k].level) == -1)
 				return;
+	for (k = 0; k < s->mh.n; k++)
+		if (add("memory", s->mh.f[k].text, (int)s->mh.f[k].level) == -1)
+			return;
 	for (i = 0; i < s->nnotes; i++)
 		if (add(s->notes[i].subject, s->notes[i].text, -1) == -1)
 			return;

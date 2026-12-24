@@ -272,7 +272,7 @@ cmd_status(const struct config *c, struct buf *b, char **names, size_t count,
  * Summary line first, as monitoring systems read it, then one line per
  * finding. Returns the exit code: the worst level, or EXIT_UNKNOWN.
  */
-/* One line per finding of a disk or pool. */
+/* One line per finding of a disk, a pool or the memory. */
 static void
 print_findings(const char *subject, const struct health *h)
 {
@@ -299,8 +299,10 @@ cmd_check(const struct config *c, struct buf *b, char **names, size_t count,
 		set_free(&set);
 		return rc == 2 ? EXIT_UNKNOWN : rc;
 	}
-	for (i = 0; i < set.n + set.zfs.n; i++) {
-		l = i < set.n ? set.dh[i].level : set.ph[i - set.n].level;
+	/* The disks, the pools, then the memory. */
+	for (i = 0; i <= set.n + set.zfs.n; i++) {
+		l = i < set.n ? set.dh[i].level : i < set.n + set.zfs.n ?
+		    set.ph[i - set.n].level : set.mh.level;
 		nwarn += l == LEVEL_WARN;
 		ncrit += l == LEVEL_CRIT;
 		if (l > worst)
@@ -325,6 +327,7 @@ cmd_check(const struct config *c, struct buf *b, char **names, size_t count,
 			print_findings(short_name(&set.disks[i]), &set.dh[i]);
 		for (i = 0; i < set.zfs.n; i++)
 			print_findings(set.zfs.pools[i].name, &set.ph[i]);
+		print_findings("memory", &set.mh);
 	}
 	set_free(&set);
 	return code;

@@ -245,6 +245,8 @@ get_set(const struct config *c, struct buf *b, char **names, size_t count,
 	int rc;
 
 	memset(set, 0, sizeof(*set));
+	if (count == 0)
+		ecc_read(&set->ecc);	/* no root needed: never stored */
 	if (live || (stat(c->database, &st) == -1 && errno == ENOENT))
 		rc = read_live(b, names, count, set);
 	else
@@ -274,7 +276,7 @@ daemon_silence(const struct config *c, const struct set *set, time_t now)
 }
 
 /*
- * Evaluate every disk and pool into set->dh and set->ph. Data from the
+ * Evaluate the disks, the pools and the memory. Data from the
  * database must also be recent enough. Returns 0 or -1 (ENOMEM).
  */
 int
@@ -296,6 +298,7 @@ evaluate(const struct config *c, struct set *set, time_t now)
 			health_add(&set->dh[i], LEVEL_WARN,
 			    "SMART data is %lld h old", (long long)age / 3600);
 	}
+	health_memory(c, &set->ecc, &set->mh);
 	for (i = 0; i < set->zfs.n; i++)
 		health_pool(c, &set->zfs.pools[i], now, &set->ph[i]);
 	return trends(c, set, now);

@@ -123,6 +123,17 @@ if [ "$(uname -s)" = Linux ]; then
 	like tui-sensors 'coretemp   Package id 0 58.C  Core 0 46.C.*+8, up to 91.C'
 	NASCHECK_ROOT=$dir/roots/freebsd
 fi
+# Memory errors: the EDAC counters of two controllers, then FreeBSD's
+# machine check records, where only the memory controller's count.
+for root in edac mca; do
+	NASCHECK_ROOT=$dir/roots/$root
+	check "ecc-$root" -l -c tests/conf/base.conf check
+	NASCHECK_TUI_SNAPSHOT=@2
+	like "tui-ecc-$root" "ECC errors   $(cat "$NASCHECK_ROOT/shown")"
+done
+NASCHECK_TUI_SNAPSHOT=@4
+check tui-ecc-health -l -c tests/conf/base.conf
+NASCHECK_ROOT=$dir/roots/freebsd
 # Packages from pkg: base system, by hand, dependencies; the S orders.
 NASCHECK_TUI_SNAPSHOT='@3@d@d'
 check tui-packages -l -c tests/conf/base.conf

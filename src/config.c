@@ -44,6 +44,7 @@ static const struct config defaults = {
 		{ { 1, LIMIT_OFF }, ATTR_OFFLINE },
 	},
 	.nata = 4,
+	.ecc_corrected = { 1, LIMIT_OFF },
 	.pool_used = { 80, 90 },
 	.scrub_max_age = 35 * DAY,
 	.snapshot_max_age = 8 * DAY,	/* weekly snapshots pass */
@@ -250,6 +251,8 @@ parse_line(struct config *c, char *line, int *ata_replaced, const char **key)
 			return "expected one value";
 		return parse_value(tok[1], 0, &c->selftest_max_age);
 	}
+	if (strcmp(tok[0], "ecc_corrected") == 0)
+		return parse_limit(tok + 1, n - 1, 0, &c->ecc_corrected);
 	if (strcmp(tok[0], "pool_used") == 0)
 		return parse_limit(tok + 1, n - 1, 0, &c->pool_used);
 	if (strcmp(tok[0], "scrub_max_age") == 0)

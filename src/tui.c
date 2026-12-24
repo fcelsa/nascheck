@@ -275,9 +275,10 @@ header(struct tui *t)
 		    COLOR_PAIR(C_SEL) | A_BOLD : COLOR_PAIR(C_DIM),
 		    " %zu %s ", i + 1, pages[i]->name);
 
-	for (i = 0; i < s->n + s->zfs.n; i++) {
-		enum level l = i < s->n ? s->dh[i].level :
-		    s->ph[i - s->n].level;
+	/* The disks, the pools, then the memory. */
+	for (i = 0; i <= s->n + s->zfs.n; i++) {
+		enum level l = i == s->n + s->zfs.n ? s->mh.level :
+		    i < s->n ? s->dh[i].level : s->ph[i - s->n].level;
 		warns += l != LEVEL_OK;
 		if (l > worst)
 			worst = l;

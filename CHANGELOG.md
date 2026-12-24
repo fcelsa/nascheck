@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- ECC memory errors since boot, from EDAC on Linux and the machine check
+  records on FreeBSD (Intel): a row on the System page, a problem on the
+  Health page and in `check`, the limit `ecc_corrected`.
 - SSDs that count GiB under the name `Total_LBAs_Written` (SPCC): the data
   written a day was shown as a few hundred bytes.
 - `NASCHECK_DEMO=1` hides user, host, address and vdev labels, to record

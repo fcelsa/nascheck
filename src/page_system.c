@@ -212,6 +212,17 @@ draw(struct tui *t, int y, int x, int h, int w)
 		r = usage(t, r, left, iw, "Memory", si->mem_total -
 		    (si->mem_avail < si->mem_total ? si->mem_avail : si->mem_total),
 		    si->mem_total, 1, HIGH, CRITICAL);
+	/* Memory errors; no row when the kernel does not report them. */
+	if (s->ecc.known && s->ecc.corrected + s->ecc.uncorrected == 0) {
+		r = row(t, r, left, iw, "ECC errors", "none reported");
+	} else if (s->ecc.known) {
+		snprintf(buf, sizeof(buf), "%lld corrected, %lld uncorrected "
+		    "since boot", (long long)s->ecc.corrected,
+		    (long long)s->ecc.uncorrected);
+		r = row(t, r, left, iw, "ECC errors", buf);
+		tui_text(t, r - 1, left + KEY_COLS, iw - KEY_COLS,
+		    tui_level_attr(s->mh.level) | A_BOLD, "%s", buf);
+	}
 	if (si->swap_total > 0)
 		r = usage(t, r, left, iw, "Swap", si->swap_used, si->swap_total,
 		    1, HIGH, CRITICAL);

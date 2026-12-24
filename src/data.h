@@ -7,6 +7,7 @@
 #include <time.h>
 
 #include "config.h"
+#include "ecc.h"
 #include "health.h"
 #include "run.h"
 #include "smart.h"
@@ -27,6 +28,8 @@ struct set {
 	time_t		*when;		/* report times, from the database */
 	size_t		 n;
 	struct zfs	 zfs;		/* pools, when no device was named */
+	struct ecc	 ecc;		/* memory, when no device was named */
+	struct health	 mh;		/* and its evaluation */
 	struct health	*dh;		/* evaluation of each disk */
 	struct health	*ph;		/* and of each pool */
 	struct note	*notes;
@@ -47,8 +50,8 @@ int		 get_set(const struct config *c, struct buf *b, char **names,
 		    size_t count, int live, struct set *set);
 
 /*
- * Evaluate every disk and pool into set->dh and set->ph, with what the
- * history says (trend.c). 0 or -1.
+ * Evaluate every disk and pool into set->dh and set->ph, the memory into
+ * set->mh, with what the history says (trend.c). 0 or -1.
  */
 int		 evaluate(const struct config *c, struct set *set, time_t now);
 

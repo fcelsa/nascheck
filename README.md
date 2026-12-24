@@ -101,11 +101,11 @@ local address and vdev labels (which may hold serial numbers).
   each disk, and its datasets); below, a graph of the temperature of the
   selected disk, or of the space used by the selected pool.
 - **System** (page 2): the machine at a glance, in the style of fastfetch:
-  network address, terminal, OS, hardware, memory, swap, disks and pools
-  with bars of the space used, then the temperature sensors (hwmon or
-  thermal zones on Linux, coretemp/amdtemp and ACPI zones on FreeBSD), one
-  row per chip, colored by the chip's own limits; uptime. It is read when
-  the page is first shown and on `r`.
+  network address, terminal, OS, hardware, memory and its ECC errors,
+  swap, disks and pools with bars of the space used, then the temperature
+  sensors (hwmon or thermal zones on Linux, coretemp/amdtemp and ACPI
+  zones on FreeBSD), one row per chip, colored by the chip's own limits;
+  uptime. It is read when the page is first shown and on `r`.
 - **Packages** (page 3): the packages installed (pkg, dpkg or rpm) with a
   search that is always active: every word typed must match the name or
   the description; the best matches come first (exact name, prefix,
@@ -115,10 +115,10 @@ local address and vdev labels (which may hold serial numbers).
   its repository and how many packages need it; below, the enabled
   repositories and how the base system is updated. F5 sorts by name,
   size or install date.
-- **Health** (page 4): every problem of every disk and pool in one list,
-  the worst first, then the notes: what changed over the last week, CRC
-  errors that point to a cable, SSD wear and pool growth projected, the
-  age of the newest snapshot of each dataset. See the rules below.
+- **Health** (page 4): every problem of the disks, pools and memory in one
+  list, the worst first, then the notes: what changed over the last week,
+  CRC errors that point to a cable, SSD wear and pool growth projected,
+  the age of the newest snapshot of each dataset. See the rules below.
 
 | Key | Action |
 | --- | --- |
@@ -268,12 +268,20 @@ Compatible with Nagios, Icinga and Zabbix plugins, and handy in cron:
 | NVMe | critical warning bit set | critical |
 | NVMe | wear (`percentage_used`) at 80% / 100% | warning, critical |
 | NVMe | media errors above zero | warning |
+| memory | errors that ECC could not correct, since boot | critical |
+| memory | errors corrected by ECC since boot, `ecc_corrected` (1) or more | warning |
 | ZFS | pool not ONLINE, a vdev not ONLINE (spares: not AVAIL) | critical |
 | ZFS | permanent errors in files | critical |
 | ZFS | read, write or checksum errors on a vdev | warning |
 | ZFS | allocated space at 80% / 90% | warning, critical |
 | ZFS | no completed scrub, or the last one older than 35 days | warning |
 | ZFS | a dataset whose newest snapshot is older than `snapshot_max_age` (8 days): its schedule stopped | warning |
+
+Memory errors are the kernel's own counters, which start again at boot:
+EDAC on Linux (its driver for the memory controller must be loaded), the
+machine check records on FreeBSD, for Intel processors. AMD's codes are
+not recognized there. "None reported" on the System page does not prove
+that the memory has ECC: `dmidecode -t 16 -t 17` tells, as root.
 
 With the daemon's history, the trends:
 
@@ -306,7 +314,7 @@ the keywords and the defaults used when the file does not exist.
 6. Temperature graphs, sensors, the Health page with trends — **done**
 7. Static binaries for FreeBSD and Linux, released by GitHub Actions — **done**
 
-Next: ECC memory error counters (EDAC on Linux, MCA on FreeBSD).
+8. ECC memory errors: EDAC on Linux, machine checks on FreeBSD — **done**
 
 Releasing: set `VERSION` in the Makefile, add its section to
 [CHANGELOG.md](CHANGELOG.md), commit, then push a tag `vVERSION`; the

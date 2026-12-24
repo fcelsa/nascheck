@@ -251,3 +251,17 @@ health_pool(const struct config *c, const struct pool *p, time_t now,
 		    "%");
 	eval_scrub(c, p, now, h);
 }
+
+void
+health_memory(const struct config *c, const struct ecc *e, struct health *h)
+{
+	h->n = 0;
+	h->level = LEVEL_OK;
+
+	if (e->uncorrected > 0)
+		health_add(h, LEVEL_CRIT, "uncorrected memory errors %lld since "
+		    "boot", (long long)e->uncorrected);
+	if (e->corrected > 0)
+		check_limit(h, &c->ecc_corrected, e->corrected,
+		    "corrected memory errors", " since boot");
+}

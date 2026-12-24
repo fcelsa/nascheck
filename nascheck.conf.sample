@@ -43,6 +43,11 @@ selftest_max_age	720
 nvme_used		80 100
 nvme_media_errors	1 -
 
+# Memory errors corrected by ECC since boot. A single one may be chance,
+# but the count starts again only at the next boot: raise the limit to
+# silence it. An uncorrected error is always critical.
+ecc_corrected		1 -
+
 # ZFS pools: allocated space in percent, and the time since the last
 # completed scrub (FreeBSD's periodic(8) scrubs every 35 days when
 # daily_scrub_zfs_enable="YES"). A pool not ONLINE, a vdev that is not

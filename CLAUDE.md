@@ -62,7 +62,7 @@ environment variables:
 | --- | --- |
 | `NASCHECK_SMARTCTL`, `_ZPOOL`, `_ZFS`, `_SYSCTL` | stand-in commands |
 | `NASCHECK_FIXTURES` | directory the stand-ins replay |
-| `NASCHECK_ROOT` | fake `/`: package databases, sensors, `bin/` |
+| `NASCHECK_ROOT` | fake `/`: package databases, sensors, EDAC, `mca-records`, `bin/` |
 | `NASCHECK_NOW` | time (epoch) at which reports are judged |
 | `NASCHECK_TUI_SNAPSHOT` | keys to press; prints the last screen, exits |
 | `NASCHECK_DEMO` | hides user, host, address, vdev labels |
@@ -92,6 +92,7 @@ Alt+digit, `@t` Tab, `@d` `@u` down and up, `@n` `@p` page down and up,
 | `health.c`, `trend.c` | rules on the present; rules on the history |
 | `tui.c`, `page_*.c` | the interface; one module per page |
 | `sysinfo.c`, `sensors.c`, `pkgs.c` | machine, temperatures, packages |
+| `ecc.c` | memory errors: EDAC, FreeBSD machine checks |
 
 Decisions to keep:
 
@@ -101,6 +102,8 @@ Decisions to keep:
 - Pool sizes are usable space (`def_space`), not raw with parity.
 - ATA self-test hours are 16 bits: ages are computed modulo 65536.
 - SATA SSD wear attributes are found by name: ids differ among makers.
+- Memory errors are counted since boot and read where they are shown,
+  not stored by the daemon.
 - No SQLite newer than 3.34 (RHEL 9): no RETURNING.
 - curses through `wcurses.h`; beware of its macros (`refresh`, `vline`).
 - The Makefile must work with BSD make and GNU make.

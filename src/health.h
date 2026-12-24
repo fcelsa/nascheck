@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include "config.h"
+#include "ecc.h"
 #include "smart.h"
 #include "zfs.h"
 
@@ -35,6 +36,10 @@ void		health_eval(const struct config *c, const struct disk *d,
 /* Evaluate a ZFS pool at time now (for the scrub age). */
 void		health_pool(const struct config *c, const struct pool *p,
 		    time_t now, struct health *h);
+
+/* Evaluate the memory errors. */
+void		health_memory(const struct config *c, const struct ecc *e,
+		    struct health *h);
 
 /* Temperature limits for this kind of disk, "auto" resolved. */
 struct limit	health_temp_limit(const struct config *c, const struct disk *d);
