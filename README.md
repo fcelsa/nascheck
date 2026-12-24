@@ -283,7 +283,10 @@ Memory errors are the kernel's own counters, which start again at boot:
 EDAC on Linux (its driver for the memory controller must be loaded), the
 machine check records on FreeBSD, for Intel processors. AMD's codes are
 not recognized there. "None reported" on the System page does not prove
-that the memory has ECC: `dmidecode -t 16 -t 17` tells, as root.
+that the memory has ECC, or that it is on. `dmidecode -t 16 -t 17`, as
+root, gives a hint: with ECC the total width is 72 bits and the data width
+64. Some firmware fills in that table wrongly: look up the part number of
+the modules too, and the ECC setting of the BIOS.
 
 With the daemon's history, the trends:
 
