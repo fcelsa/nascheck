@@ -46,6 +46,9 @@ struct config {
 	struct limit	ecc_corrected;		/* memory errors since boot */
 	struct limit	pool_used;		/* percent of the pool size */
 	int64_t		scrub_max_age;		/* seconds, or LIMIT_OFF */
+	struct limit	snapshot_count;		/* snapshots of a dataset */
+	struct limit	snapshot_space;		/* percent of the pool used,
+						 * when snapshots hold a lot */
 };
 
 /* Fill c with the built-in defaults. */

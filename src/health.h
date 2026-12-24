@@ -44,6 +44,9 @@ void		health_memory(const struct config *c, const struct ecc *e,
 /* Temperature limits for this kind of disk, "auto" resolved. */
 struct limit	health_temp_limit(const struct config *c, const struct disk *d);
 
+/* Level of v against lim. */
+enum level	limit_level(int64_t v, const struct limit *lim);
+
 /* Add a finding with a printf-style text. */
 void		health_add(struct health *h, enum level l, const char *fmt, ...);
 

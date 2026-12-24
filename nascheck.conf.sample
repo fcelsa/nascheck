@@ -55,6 +55,12 @@ ecc_corrected		1 -
 pool_used		80 90
 scrub_max_age		35d
 
+# ZFS snapshots. Their age is never a problem; the space they hold is, once
+# the pool is this full (percent) and they hold a fifth of what is used.
+# Too many in one dataset slow down the zfs commands.
+snapshot_space		75 -
+snapshot_count		500 -
+
 # ATA attributes: id, then limits on the raw value. The first ata_attr
 # line replaces this whole list.
 ata_attr 5   1 -	# Reallocated_Sector_Ct

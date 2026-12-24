@@ -83,10 +83,12 @@ struct dataset {
  */
 int	zfs_datasets(struct buf *b, const char *pool, struct dataset **out);
 
-/* The snapshots of a dataset: how many, and when the newest was taken. */
+/* The snapshots of a dataset. */
 struct snapshots {
 	const char	*dataset;	/* tank/home */
-	int64_t		 newest;	/* creation time */
+	int64_t		 oldest;	/* creation times */
+	int64_t		 newest;
+	int64_t		 held;		/* bytes that deleting them all frees */
 	int		 count;
 };
 

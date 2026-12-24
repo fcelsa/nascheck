@@ -47,6 +47,8 @@ static const struct config defaults = {
 	.ecc_corrected = { 1, LIMIT_OFF },
 	.pool_used = { 80, 90 },
 	.scrub_max_age = 35 * DAY,
+	.snapshot_count = { 500, LIMIT_OFF },
+	.snapshot_space = { 75, LIMIT_OFF },
 };
 
 void
@@ -256,6 +258,10 @@ parse_line(struct config *c, char *line, int *ata_replaced, const char **key)
 		return parse_limit(tok + 1, n - 1, 0, &c->pool_used);
 	if (strcmp(tok[0], "scrub_max_age") == 0)
 		return parse_age(tok, n, &c->scrub_max_age);
+	if (strcmp(tok[0], "snapshot_count") == 0)
+		return parse_limit(tok + 1, n - 1, 0, &c->snapshot_count);
+	if (strcmp(tok[0], "snapshot_space") == 0)
+		return parse_limit(tok + 1, n - 1, 0, &c->snapshot_space);
 	if (strcmp(tok[0], "snapshot_max_age") == 0)
 		return NULL;	/* a rule of 1.0.0, ignored since */
 	if (strcmp(tok[0], "ata_attr") == 0)

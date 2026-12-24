@@ -28,6 +28,8 @@ if command -v zpool >/dev/null 2>&1; then
 	zpool list -H -p >"$out/zpool-list.txt"
 	zfs list -H -p -o name,used,avail,refer,mountpoint \
 	    -t filesystem,volume >"$out/zfs-list.txt"
+	zfs list -H -p -o name,usedbysnapshots \
+	    -t filesystem,volume >"$out/zfs-snapspace.txt"
 	# Snapshots with their age in seconds, as tests/fake-zfs replays them.
 	now=$(date +%s)
 	zfs list -H -p -o name,creation -t snapshot |

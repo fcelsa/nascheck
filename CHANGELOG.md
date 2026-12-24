@@ -6,6 +6,9 @@
   records on FreeBSD (Intel): a row on the System page, a problem on the
   Health page and in `check`, the limit `ecc_corrected`.
 - Old snapshots no longer raise a warning: not every dataset needs them.
+  What does is the space they hold when the pool is filling up
+  (`snapshot_space`, 75%), and 500 of them in a dataset
+  (`snapshot_count`).
   The datasets of a pool show how many snapshots each has and how old the
   newest is. `snapshot_max_age` is accepted in the configuration and
   ignored.

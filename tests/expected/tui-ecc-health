@@ -1,5 +1,5 @@
  nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 5 with findings   live read
-┌─ Health ────────────────────────────────────────────────────────────────────────── 4 critical · 7 warnings · 5 notes ┐
+┌─ Health ────────────────────────────────────────────────────────────────────────── 4 critical · 8 warnings · 5 notes ┐
 │ ✖ CRIT  backup  pool is DEGRADED                                                                                     │
 │ ✖ CRIT  backup  da2 is OFFLINE                                                                                       │
 │ ✖ CRIT  backup  2 permanent errors in files (zpool status -v)                                                        │
@@ -9,14 +9,14 @@
 │ ▲ WARN  tank    gpt/disk1: 0 read, 0 write, 3 checksum errors                                                        │
 │ ▲ WARN  tank    used 85% (limit 80)                                                                                  │
 │ ▲ WARN  tank    last scrub on 2026-09-01 (limit 35 d)                                                                │
+│ ▲ WARN  tank    snapshots hold 808G, 23% of the used space: deleting old ones frees it                               │
 │ ▲ WARN  backup  da3: 2 read, 0 write, 0 checksum errors                                                              │
 │ ▲ WARN  memory  corrected memory errors 5 since boot (limit 1)                                                       │
 │ ● note  ada0    14 CRC errors: a cable or backplane fault, not the disk                                              │
 │ ● note  ada1    worn 2%                                                                                              │
 │ ● note  nvme0   worn 3%                                                                                              │
-│ ● note  tank    snapshots of 3 datasets, the newest 30 min ago                                                       │
-│ ● note  backup  snapshots of 1 dataset, the newest 5 d ago                                                           │
-│                                                                                                                      │
+│ ● note  tank    snapshots of 3 datasets hold 808G: the oldest 30 d ago, the newest 30 min ago                        │
+│ ● note  backup  snapshots of 1 dataset hold 90G: the oldest 5 d ago, the newest 5 d ago                              │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │

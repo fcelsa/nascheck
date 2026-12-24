@@ -27,9 +27,8 @@ health_add(struct health *h, enum level l, const char *fmt, ...)
 	h->f[h->n++].level = l;
 }
 
-/* Level of v against lim. */
-static enum level
-over(int64_t v, const struct limit *lim)
+enum level
+limit_level(int64_t v, const struct limit *lim)
 {
 	if (lim->crit >= 0 && v >= lim->crit)
 		return LEVEL_CRIT;
@@ -43,7 +42,7 @@ static void
 check_limit(struct health *h, const struct limit *lim, int64_t v,
     const char *what, const char *unit)
 {
-	enum level l = over(v, lim);
+	enum level l = limit_level(v, lim);
 
 	if (l != LEVEL_OK)
 		health_add(h, l, "%s %lld%s (limit %lld)", what, (long long)v, unit,

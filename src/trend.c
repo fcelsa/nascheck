@@ -14,6 +14,7 @@
 #define SNAP_KEEP	600	/* seconds a snapshot list is reused */
 #define WEAR_SOON	365	/* days: SSD worn out within a year, warn */
 #define FULL_SOON	90	/* days: pool full within three months, warn */
+#define SNAP_SHARE	20	/* percent of the used space held by snapshots */
 #define MAX_BASE	64	/* counters of a snapshot */
 
 /* Counters that should never grow: growth over a week is a warning. */
@@ -307,33 +308,59 @@ trend_snapshots(const char *dataset)
 }
 
 /*
- * How many datasets of a pool have snapshots, and the newest. Never a
- * problem: which datasets need them, and how often, is the owner's choice.
+ * The snapshots of a pool: a problem when they hold much of a pool that is
+ * filling up, or when a dataset has too many. Their age, or having none,
+ * is not: which datasets need them is the owner's choice.
  */
 static int
-snapshot_note(struct set *set, size_t j, time_t now)
+pool_snapshots(const struct config *c, struct set *set, size_t j, time_t now)
 {
 	const struct pool *p = &set->zfs.pools[j];
 	const struct snapshots *sn;
 	size_t len = strlen(p->name);
-	int64_t newest = 0;
-	char span[24];
-	int k, datasets = 0;
+	int64_t oldest = 0, newest = 0, held = 0, pct;
+	double used;
+	char size[16], hold[32] = "", first[24], last[24];
+	enum level l;
+	int k, share, datasets = 0;
 
 	for (k = 0; k < snaps.n; k++) {
 		sn = &snaps.s[k];
 		if (strncmp(sn->dataset, p->name, len) != 0 ||
 		    (sn->dataset[len] != '\0' && sn->dataset[len] != '/'))
 			continue;
-		datasets++;
+		if (datasets++ == 0 || sn->oldest < oldest)
+			oldest = sn->oldest;
 		if (sn->newest > newest)
 			newest = sn->newest;
+		held += sn->held;
+		if ((l = limit_level(sn->count, &c->snapshot_count)) != LEVEL_OK)
+			health_add(&set->ph[j], l, "%s: %d snapshots "
+			    "(limit %lld)", sn->dataset, sn->count,
+			    (long long)(l == LEVEL_CRIT ?
+			    c->snapshot_count.crit : c->snapshot_count.warn));
 	}
 	if (datasets == 0)
 		return 0;
-	return add_note(set, p->name, "snapshots of %d dataset%s, the newest "
-	    "%s ago", datasets, datasets == 1 ? "" : "s", fmt_age(now - newest,
-	    span, sizeof(span)));
+	if (held > 0) {
+		fmt_size((uint64_t)held, size, sizeof(size));
+		snprintf(hold, sizeof(hold), " hold %s", size);
+	}
+	if (held > 0 && p->size > 0 && p->alloc > 0) {
+		/* Both without parity: alloc and size count it. */
+		used = (double)p->alloc / p->size * p->usable;
+		share = used > 0 ? (int)(held * 100.0 / used) : 0;
+		pct = p->alloc * 100 / p->size;
+		if (share >= SNAP_SHARE &&
+		    (l = limit_level(pct, &c->snapshot_space)) != LEVEL_OK)
+			health_add(&set->ph[j], l, "snapshots%s, %d%% of the "
+			    "used space: deleting old ones frees it", hold,
+			    share);
+	}
+	return add_note(set, p->name, "snapshots of %d dataset%s%s: the oldest "
+	    "%s ago, the newest %s ago", datasets, datasets == 1 ? "" : "s",
+	    hold, fmt_age(now - oldest, first, sizeof(first)),
+	    fmt_age(now - newest, last, sizeof(last)));
 }
 
 int
@@ -375,7 +402,7 @@ trends(const struct config *c, struct set *set, time_t now)
 		snaps.at = now;
 	}
 	for (i = 0; i < set->zfs.n && rc == 0; i++)
-		rc = snapshot_note(set, i, now);
+		rc = pool_snapshots(c, set, i, now);
 	return rc;
 }
 

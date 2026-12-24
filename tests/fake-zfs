@@ -1,6 +1,7 @@
 #!/bin/sh
 # Stand-in for zfs, replaying the fixtures:
 #   zfs list ... -r POOL        the datasets of POOL from zfs-list.txt
+#   zfs list ... name,usedbysnapshots ...   zfs-snapspace.txt
 #   zfs list ... -t snapshot    zfs-snapshots.txt, whose times are seconds
 #                               before now, so that ages do not drift
 
@@ -9,6 +10,7 @@ dir=${NASCHECK_FIXTURES:-$(dirname "$0")/fixtures}
 [ "$1" = list ] || exit 2
 for arg; do
 	[ "$arg" = snapshot ] && snap=1
+	[ "$arg" = name,usedbysnapshots ] && exec cat "$dir/zfs-snapspace.txt"
 	pool=$arg	# the pool is the last argument
 done
 if [ -n "$snap" ]; then

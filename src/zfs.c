@@ -328,6 +328,35 @@ zfs_datasets(struct buf *b, const char *pool, struct dataset **out)
 	return (int)n;
 }
 
+/*
+ * Fill in the space held by the snapshots of each dataset. It is not the
+ * sum of what each one uses: that leaves out what two or more share.
+ */
+static void
+snapshot_space(struct snapshots *sn, size_t n)
+{
+	char *argv[] = { tool("NASCHECK_ZFS", "zfs"), "list", "-H", "-p",
+	    "-o", "name,usedbysnapshots", "-t", "filesystem,volume", NULL };
+	struct buf b = { 0 };
+	char *line, *next, *t;
+	size_t i;
+	int code;
+
+	if (run_capture(argv, &b, 1, &code) == 0 && code == 0)
+		for (line = b.data; line != NULL && *line != '\0';
+		    line = next) {
+			if ((next = strchr(line, '\n')) != NULL)
+				*next++ = '\0';
+			if ((t = strchr(line, '\t')) == NULL)
+				continue;
+			*t++ = '\0';
+			for (i = 0; i < n; i++)
+				if (strcmp(sn[i].dataset, line) == 0)
+					sn[i].held = strtoll(t, NULL, 10);
+		}
+	buf_free(&b);
+}
+
 int
 zfs_snapshots(struct buf *b, struct snapshots **out)
 {
@@ -365,14 +394,19 @@ zfs_snapshots(struct buf *b, struct snapshots **out)
 				sn = p;
 			}
 			sn[n].dataset = line;
-			sn[n].newest = created;
+			sn[n].oldest = sn[n].newest = created;
+			sn[n].held = 0;
 			sn[n++].count = 0;
 			i = n;
 		}
 		sn[i - 1].count++;
 		if (created > sn[i - 1].newest)
 			sn[i - 1].newest = created;
+		if (created < sn[i - 1].oldest)
+			sn[i - 1].oldest = created;
 	}
+	if (n > 0)
+		snapshot_space(sn, n);
 	*out = sn;
 	return (int)n;
 }

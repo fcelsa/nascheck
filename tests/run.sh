@@ -40,6 +40,7 @@ check status -c tests/conf/base.conf status
 check status-named -c tests/conf/base.conf status /dev/ada0 /dev/ada3 /dev/da0 \
     /dev/missing
 check check -c tests/conf/base.conf check
+check check-snapshots -c tests/conf/snapshots.conf check
 check check-quiet -q -c tests/conf/base.conf check
 check check-critical -c tests/conf/base.conf check /dev/ada4 /dev/nvme1 /dev/ada3 \
     /dev/ada2

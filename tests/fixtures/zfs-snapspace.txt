@@ -1,0 +1,6 @@
+tank	0
+tank/home	500000000000
+tank/media	300000000000
+tank/media/photos	0
+tank/vm	8000000000
+backup	90000000000

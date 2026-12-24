@@ -6,9 +6,10 @@
 │ ● ada2   -        -         -  ││ ▲ gpt/disk1: 0 read, 0 write, 3 checksum errors                                    │
 │ ● nvme0  NVMe  1.0T        47  ││ ▲ used 85% (limit 80)                                                              │
 │                                ││ ▲ last scrub on 2026-09-01 (limit 35 d)                                            │
-│ ZFS POOLS               used   ││                                                                                    │
-│▶● tank        4.0T ■■■■·   85% ││ LAYOUT                                                                             │
-│ ● backup      3.0T ■····   16% ││ mirror-0      2-way mirror: full copy on each disk, survives 1 failure             │
+│ ZFS POOLS               used   ││ ▲ snapshots hold 808G, 23% of the used space: deleting old ones frees it           │
+│▶● tank        4.0T ■■■■·   85% ││                                                                                    │
+│ ● backup      3.0T ■····   16% ││ LAYOUT                                                                             │
+│                                ││ mirror-0      2-way mirror: full copy on each disk, survives 1 failure             │
 │                                ││ logs          intent log (SLOG): speeds up synchronous writes                      │
 │                                ││ spares        hot spare: takes the place of a failed disk                          │
 │                                ││                                                                                    │
@@ -26,7 +27,6 @@
 │                                ││   media       1.5T    1.4T     2   21 d  /tank/media                               │
 │                                ││     photos    100G    100G     -      -  /tank/media/photos                        │
 │                                ││   vm          200G    8.2K     1   11 h  -                                         │
-│                                ││                                                                                    │
 │                                ││                                                                                    │
 │                                ││                                                                                    │
 │                                ││                                                                                    │
