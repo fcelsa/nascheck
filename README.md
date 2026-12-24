@@ -60,8 +60,8 @@ smartmontools (and ZFS for pools):
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-tar -xzf nascheck-1.0.0-linux-x86_64.tar.gz
-cd nascheck-1.0.0-linux-x86_64
+tar -xzf nascheck-1.1.0-linux-x86_64.tar.gz
+cd nascheck-1.1.0-linux-x86_64
 sudo install -m 0755 nascheck /usr/local/sbin/
 sudo install -m 0644 nascheck.conf.sample /usr/local/etc/
 # Linux, systemd:

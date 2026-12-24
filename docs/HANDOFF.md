@@ -6,11 +6,9 @@ file when it no longer tells the truth, or delete it.
 
 ## State
 
-- 1.0.0 was released on 2026-11-08, with static binaries for FreeBSD amd64
-  and Linux x86_64 and aarch64. No issues, no known bugs.
-- On main after the tag, not released (CHANGELOG.md, "Unreleased"): ECC
-  memory errors, the unit of the data written by some SSDs,
-  `NASCHECK_DEMO`; for the tests `NASCHECK_NOW`.
+- 1.1.0 was released on 2026-12-24 (1.0.0 on 2026-11-08), with static
+  binaries for FreeBSD amd64 and Linux x86_64 and aarch64. No issues, no
+  known bugs.
 - Four pages: Disks, System, Packages, Health.
 
 ## Next

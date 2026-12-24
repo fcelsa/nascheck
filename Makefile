@@ -1,7 +1,7 @@
 # nascheck - portable Makefile for BSD make and GNU make.
 
 PROG=		nascheck
-VERSION=	1.0.0
+VERSION=	1.1.0
 PREFIX?=	/usr/local
 SYSCONFDIR?=	${PREFIX}/etc
 CC?=		cc
