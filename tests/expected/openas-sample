@@ -1,0 +1,8 @@
+CRITICAL: 12 disks, 4 pools, 1 critical, 3 warning
+ada2     WARNING  Current_Pending_Sector 28 (limit 1)
+ada2     WARNING  Offline_Uncorrectable 10 (limit 1)
+ada2     CRITICAL last self-test failed (Short offline)
+ada7     WARNING  Reallocated_Sector_Ct 93 (limit 1)
+ada8     WARNING  Reported_Uncorrect 4 (limit 1)
+wdpu6    WARNING  no completed scrub on record
+exit 2

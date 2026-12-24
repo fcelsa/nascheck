@@ -17,9 +17,9 @@
 │ ZFS POOLS               used   ││   gpt/zfs-710ee34411989525       ONLINE      0     0     0  /dev/ada1p1  ada1 OK   │
 │ ● datastore   2.9T ·····    5% ││                                                                                    │
 │▶● openasrz    2.0T ■■···   34% ││ DATASETS (2)                                                                       │
-│ ● wdpu6       6.0T ·····    0% ││ NAME           USED   REFER  MOUNTPOINT                                            │
-│ ● zroot       117G ■····   18% ││ openasrz       693G    196K  /openasrz                                             │
-│                                ││   z2dataset    693G    693G  /openasrz/z2dataset                                   │
+│ ● wdpu6       6.0T ·····    0% ││ NAME           USED   REFER SNAPS NEWEST  MOUNTPOINT                               │
+│ ● zroot       117G ■····   18% ││ openasrz       693G    196K     -      -  /openasrz                                │
+│                                ││   z2dataset    693G    693G     -      -  /openasrz/z2dataset                      │
 │                                ││                                                                                    │
 │                                ││                                                                                    │
 │                                ││                                                                                    │

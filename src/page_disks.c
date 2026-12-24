@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "health.h"
+#include "trend.h"
 #include "tui.h"
 #include "wcurses.h"
 
@@ -517,7 +518,6 @@ draw_vdevs(struct tui *t, struct view *v, const struct pool *p)
 	}
 }
 
-/* Filesystems and volumes, indented by depth under the pool. */
 /* A dataset as listed: its last name component, two spaces per level. */
 static const char *
 ds_leaf(const char *name, int *indent)
@@ -532,12 +532,18 @@ ds_leaf(const char *name, int *indent)
 	return leaf;
 }
 
+/*
+ * Filesystems and volumes, indented by depth under the pool, with how many
+ * snapshots each has and the age of the newest.
+ */
 static void
 draw_datasets(struct tui *t, struct view *v)
 {
 	const char *leaf;
-	char used[16], refer[16], title[32];
-	int i, r, n, indent, nw = 4;
+	const struct snapshots *sn;
+	char used[16], refer[16], age[24], title[32];
+	time_t now = report_time();
+	int i, r, c, n, indent, nw = 4;
 
 	/* The name column fits the widest name, up to half the row. */
 	for (i = 0; i < t->nds; i++) {
@@ -551,17 +557,28 @@ draw_datasets(struct tui *t, struct view *v)
 	snprintf(title, sizeof(title), "DATASETS (%d)", t->nds);
 	vput(t, v, COLOR_PAIR(C_TITLE) | A_BOLD, "%s", title);
 	if ((r = vrow(v)) >= 0)
-		tui_text(t, r, v->x, v->w, COLOR_PAIR(C_DIM), "%-*s %7s %7s  %s",
-		    nw, "NAME", "USED", "REFER", "MOUNTPOINT");
+		tui_text(t, r, v->x, v->w, COLOR_PAIR(C_DIM), "%-*s %7s %7s "
+		    "%5s %6s  %s", nw, "NAME", "USED", "REFER", "SNAPS", "NEWEST",
+		    "MOUNTPOINT");
 	for (i = 0; i < t->nds; i++) {
 		if ((r = vrow(v)) < 0)
 			continue;
 		leaf = ds_leaf(t->ds[i].name, &indent);
 		tui_text(t, r, v->x, nw, 0, "%*s%s", indent, "", leaf);
-		tui_text(t, r, v->x + nw + 1, v->w - nw - 1, COLOR_PAIR(C_DIM),
-		    "%7s %7s  %s", fmt_size((uint64_t)t->ds[i].used, used,
+		c = nw + 1;
+		c += tui_text(t, r, v->x + c, v->w - c, COLOR_PAIR(C_DIM),
+		    "%7s %7s ", fmt_size((uint64_t)t->ds[i].used, used,
 		    sizeof(used)), fmt_size((uint64_t)t->ds[i].refer, refer,
-		    sizeof(refer)), t->ds[i].mountpoint);
+		    sizeof(refer)));
+		if ((sn = trend_snapshots(t->ds[i].name)) != NULL)
+			c += tui_text(t, r, v->x + c, v->w - c,
+			    COLOR_PAIR(C_ACCENT), "%5d %6s", sn->count,
+			    fmt_age(now - sn->newest, age, sizeof(age)));
+		else
+			c += tui_text(t, r, v->x + c, v->w - c,
+			    COLOR_PAIR(C_DIM), "%5s %6s", "-", "-");
+		tui_text(t, r, v->x + c, v->w - c, COLOR_PAIR(C_DIM), "  %s",
+		    t->ds[i].mountpoint);
 	}
 }
 

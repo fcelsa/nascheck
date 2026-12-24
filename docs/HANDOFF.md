@@ -32,8 +32,7 @@ controller, vulnerable packages through `pkg audit`.
 The pools were rebuilt in November (forge, vault, wdpu6, zroot) and the
 bad disks replaced; the names adaN changed.
 
-- No critical problem. Seven warnings, all about old snapshots: wdpu6
-  (six datasets, 40 to 44 days) and zroot. forge and vault have none.
+- No problem. (1.0.0 warned about old snapshots; that rule is gone.)
 - CRC errors, not growing: ada5 14, ada2 850.
 
 The fixtures are still those of November 8. A new capture has the

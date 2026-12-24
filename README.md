@@ -98,7 +98,8 @@ local address and vdev labels (which may hold serial numbers).
   details of the selection (findings, SMART attributes and how they
   changed over the last 30 days; for a pool its usable and raw size, what
   its layout survives, the vdev tree with the `/dev` node and health of
-  each disk, and its datasets); below, a graph of the temperature of the
+  each disk, and its datasets with the number of snapshots and the age of
+  the newest); below, a graph of the temperature of the
   selected disk, or of the space used by the selected pool.
 - **System** (page 2): the machine at a glance, in the style of fastfetch:
   network address, terminal, OS, hardware, memory and its ECC errors,
@@ -118,7 +119,7 @@ local address and vdev labels (which may hold serial numbers).
 - **Health** (page 4): every problem of the disks, pools and memory in one
   list, the worst first, then the notes: what changed over the last week,
   CRC errors that point to a cable, SSD wear and pool growth projected,
-  the age of the newest snapshot of each dataset. See the rules below.
+  the age of the newest snapshot of each pool. See the rules below.
 
 | Key | Action |
 | --- | --- |
@@ -275,7 +276,6 @@ Compatible with Nagios, Icinga and Zabbix plugins, and handy in cron:
 | ZFS | read, write or checksum errors on a vdev | warning |
 | ZFS | allocated space at 80% / 90% | warning, critical |
 | ZFS | no completed scrub, or the last one older than 35 days | warning |
-| ZFS | a dataset whose newest snapshot is older than `snapshot_max_age` (8 days): its schedule stopped | warning |
 
 Memory errors are the kernel's own counters, which start again at boot:
 EDAC on Linux (its driver for the memory controller must be loaded), the
@@ -295,7 +295,8 @@ With the daemon's history, the trends:
 
 The rest is a note on the Health page: past CRC errors, wear and data
 written a day, how fast a pool grows, how many datasets have snapshots
-and how old the newest is. SATA SSDs have no standard wear attribute: it
+and how old the newest is: old or missing snapshots are never a problem
+for nascheck, not every dataset needs them. SATA SSDs have no standard wear attribute: it
 is found by name (`Wear_Leveling_Count`, `SSD_Life_Left`,
 `Media_Wearout_Indicator`, `Percent_Lifetime_Remain`, ...), since the same
 id means different things to different makers.

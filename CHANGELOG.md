@@ -5,6 +5,10 @@
 - ECC memory errors since boot, from EDAC on Linux and the machine check
   records on FreeBSD (Intel): a row on the System page, a problem on the
   Health page and in `check`, the limit `ecc_corrected`.
+- Old snapshots no longer raise a warning: not every dataset needs them.
+  The datasets of a pool show how many snapshots each has and how old the
+  newest is. `snapshot_max_age` is accepted in the configuration and
+  ignored.
 - The version is shown at the top left of the interface, when it fits.
 - SSDs that count GiB under the name `Total_LBAs_Written` (SPCC): the data
   written a day was shown as a few hundred bytes.

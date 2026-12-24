@@ -99,6 +99,8 @@ COLUMNS=80
 NASCHECK_TUI_SNAPSHOT=jjjj
 export TERM LC_ALL LINES COLUMNS NASCHECK_TUI_SNAPSHOT
 check tui-small -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=jjjj@n@n LINES=50 COLUMNS=120 \
+    check tui-snapshots -l -c tests/conf/base.conf
 LC_ALL=C check tui-ascii -l -c tests/conf/base.conf
 # like NAME PATTERN: the screen matches the pattern (it depends on the
 # host, so only a part of it is checked).

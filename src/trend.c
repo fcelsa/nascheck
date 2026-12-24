@@ -283,9 +283,35 @@ out:
 	return rc;
 }
 
-/* Datasets whose newest snapshot is too old: their schedule stopped. */
+const char *
+fmt_age(int64_t seconds, char *buf, size_t size)
+{
+	if (seconds < 3600)
+		snprintf(buf, size, "%lld min", (long long)(seconds / 60));
+	else if (seconds < 2 * DAY)
+		snprintf(buf, size, "%lld h", (long long)(seconds / 3600));
+	else
+		snprintf(buf, size, "%lld d", (long long)(seconds / DAY));
+	return buf;
+}
+
+const struct snapshots *
+trend_snapshots(const char *dataset)
+{
+	int k;
+
+	for (k = 0; k < snaps.n; k++)
+		if (strcmp(snaps.s[k].dataset, dataset) == 0)
+			return &snaps.s[k];
+	return NULL;
+}
+
+/*
+ * How many datasets of a pool have snapshots, and the newest. Never a
+ * problem: which datasets need them, and how often, is the owner's choice.
+ */
 static int
-snapshot_ages(const struct config *c, struct set *set, size_t j, time_t now)
+snapshot_note(struct set *set, size_t j, time_t now)
 {
 	const struct pool *p = &set->zfs.pools[j];
 	const struct snapshots *sn;
@@ -302,26 +328,12 @@ snapshot_ages(const struct config *c, struct set *set, size_t j, time_t now)
 		datasets++;
 		if (sn->newest > newest)
 			newest = sn->newest;
-		if (c->snapshot_max_age != LIMIT_OFF &&
-		    now - sn->newest > c->snapshot_max_age)
-			health_add(&set->ph[j], LEVEL_WARN, "%s: newest snapshot "
-			    "%lld d old (limit %lld d)", sn->dataset,
-			    (long long)((now - sn->newest) / DAY),
-			    (long long)(c->snapshot_max_age / DAY));
 	}
 	if (datasets == 0)
 		return 0;
-	if (now - newest < 3600)
-		snprintf(span, sizeof(span), "%lld min",
-		    (long long)((now - newest) / 60));
-	else if (now - newest < 2 * DAY)
-		snprintf(span, sizeof(span), "%lld h",
-		    (long long)((now - newest) / 3600));
-	else
-		snprintf(span, sizeof(span), "%lld d",
-		    (long long)((now - newest) / DAY));
 	return add_note(set, p->name, "snapshots of %d dataset%s, the newest "
-	    "%s ago", datasets, datasets == 1 ? "" : "s", span);
+	    "%s ago", datasets, datasets == 1 ? "" : "s", fmt_age(now - newest,
+	    span, sizeof(span)));
 }
 
 int
@@ -363,7 +375,7 @@ trends(const struct config *c, struct set *set, time_t now)
 		snaps.at = now;
 	}
 	for (i = 0; i < set->zfs.n && rc == 0; i++)
-		rc = snapshot_ages(c, set, i, now);
+		rc = snapshot_note(set, i, now);
 	return rc;
 }
 

@@ -47,7 +47,6 @@ static const struct config defaults = {
 	.ecc_corrected = { 1, LIMIT_OFF },
 	.pool_used = { 80, 90 },
 	.scrub_max_age = 35 * DAY,
-	.snapshot_max_age = 8 * DAY,	/* weekly snapshots pass */
 };
 
 void
@@ -258,7 +257,7 @@ parse_line(struct config *c, char *line, int *ata_replaced, const char **key)
 	if (strcmp(tok[0], "scrub_max_age") == 0)
 		return parse_age(tok, n, &c->scrub_max_age);
 	if (strcmp(tok[0], "snapshot_max_age") == 0)
-		return parse_age(tok, n, &c->snapshot_max_age);
+		return NULL;	/* a rule of 1.0.0, ignored since */
 	if (strcmp(tok[0], "ata_attr") == 0)
 		return parse_ata(c, tok + 1, n - 1, ata_replaced);
 	return "unknown keyword";

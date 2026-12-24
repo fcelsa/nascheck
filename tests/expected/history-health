@@ -1,5 +1,5 @@
  nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health                                   CRITICAL  daemon 0 min ago
-┌─ Health ───────────────────────────────────────────────────────────────────────── 3 critical · 10 warnings · 5 notes ┐
+┌─ Health ────────────────────────────────────────────────────────────────────────── 3 critical · 9 warnings · 5 notes ┐
 │ ✖ CRIT  backup  pool is DEGRADED                                                                                     │
 │ ✖ CRIT  backup  da2 is OFFLINE                                                                                       │
 │ ✖ CRIT  backup  2 permanent errors in files (zpool status -v)                                                        │
@@ -11,13 +11,13 @@
 │ ▲ WARN  tank    used 85% (limit 80)                                                                                  │
 │ ▲ WARN  tank    last scrub on 2026-09-01 (limit 35 d)                                                                │
 │ ▲ WARN  tank    full in about 50 days at the pace of the last 28 days                                                │
-│ ▲ WARN  tank    tank/media: newest snapshot 21 d old (limit 8 d)                                                     │
 │ ▲ WARN  backup  da3: 2 read, 0 write, 0 checksum errors                                                              │
 │ ● note  ada1    worn 2%, 100% in about 7.8 years at this pace; writes 5.2G a day                                     │
 │ ● note  nvme0   worn 3%, 100% in about 3.9 years at this pace; writes 5.0G a day                                     │
 │ ● note  backup  used space steady over 28 days                                                                       │
 │ ● note  tank    snapshots of 3 datasets, the newest 30 min ago                                                       │
 │ ● note  backup  snapshots of 1 dataset, the newest 5 d ago                                                           │
+│                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
 │                                                                                                                      │
