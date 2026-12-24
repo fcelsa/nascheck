@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- SSDs that count GiB under the name `Total_LBAs_Written` (SPCC): the data
+  written a day was shown as a few hundred bytes.
+- `NASCHECK_DEMO=1` hides user, host, address and vdev labels, to record
+  the interface.
+- Without disks to show, nascheck says why: root needed, or `smartctl`
+  missing.
+
 ## 1.0.0 — 2026-11-08
 
 The first release.

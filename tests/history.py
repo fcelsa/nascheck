@@ -1,6 +1,6 @@
 """Give the daemon's test database a past, for the trends.
 
-usage: python3 tests/history.py DATABASE
+usage: python3 tests/history.py DATABASE [gib]
 
 The daemon has just stored one report per disk and one row per pool. Add
 older copies of them, with the counters changed:
@@ -9,7 +9,10 @@ older copies of them, with the counters changed:
   nvme0  29 days ago: 2% less wear, 145 GB less written
   tank   daily rows over 28 days, growing 0.3% a day: full in 50
   backup daily rows over 28 days, steady
+With "gib", run after that, ada1 becomes an SSD that counts GiB under the
+name Total_LBAs_Written: 70 now, 41 of them in the last 29 days.
 """
+import json
 import sqlite3
 import sys
 import time
@@ -46,6 +49,21 @@ def pool(name, start, perday):
                    (name, now - k * DAY,
                     int(size * (start + perday * (28 - k)) / 100), size))
 
+
+if sys.argv[2:] == ["gib"]:
+    disk, text = db.execute("SELECT disk, json FROM report JOIN disk ON"
+                            " id = disk WHERE path = '/dev/ada1'").fetchone()
+    report = json.loads(text)
+    for a in report["ata_smart_attributes"]["table"]:
+        if a["id"] == 241:
+            a["raw"] = {"value": 70, "string": "70"}
+    db.execute("UPDATE report SET json = ? WHERE disk = ?",
+               (json.dumps(report), disk))
+    db.execute("UPDATE attribute SET raw = 29 WHERE id = 241 AND snapshot ="
+               " (SELECT id FROM snapshot WHERE disk = ? ORDER BY time"
+               " LIMIT 1)", (disk,))
+    db.commit()
+    sys.exit()
 
 past("/dev/ada0", 6 * DAY + DAY // 2,
      {5: lambda r, v: (r - 3, v), 199: lambda r, v: (r - 4, v)})

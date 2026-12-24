@@ -36,6 +36,14 @@ static const struct { const char *name; uint64_t unit; } written[] = {
 	{ "Host_Writes_32MiB", 32ULL << 20 },
 };
 
+/*
+ * Some makers (SPCC) count GiB under the name Total_LBAs_Written. Less
+ * than 1 GiB of sectors after a week of use can only be that; the same
+ * number of GiB would be 2 PiB.
+ */
+#define LBAS_MIN	(1LL << 21)
+#define LBAS_HOURS	168
+
 #define NELEM(a)	(sizeof(a) / sizeof((a)[0]))
 
 /* The snapshots, read again when older than SNAP_KEEP. */
@@ -187,6 +195,9 @@ wear(struct set *set, size_t i, const struct base *b, time_t now)
 		for (k = 0; wr == NULL && k < NELEM(written); k++)
 			if ((wr = attr_named(d, written[k].name)) != NULL)
 				unit = written[k].unit;
+		if (unit == 512 && wr->raw < LBAS_MIN &&
+		    d->power_on_hours >= LBAS_HOURS)
+			unit = 1ULL << 30;
 		if (wr != NULL) {
 			bytes = (uint64_t)wr->raw * unit;
 			if (base_get(b, wr->id, &was, NULL))

@@ -74,6 +74,9 @@ if python3 -c 'import sqlite3' 2>/dev/null; then
 	check history-check -c "$tmp/conf" check
 	NASCHECK_TUI_SNAPSHOT=@4 TERM=xterm-256color LC_ALL=C.UTF-8 \
 	    LINES=40 COLUMNS=120 check history-health -c "$tmp/conf"
+	python3 "$dir/history.py" "$tmp/db/nascheck.db" gib
+	NASCHECK_TUI_SNAPSHOT=@4 TERM=xterm-256color LC_ALL=C.UTF-8 \
+	    LINES=40 COLUMNS=120 check history-gib -c "$tmp/conf"
 else
 	echo "skip history: no python3 with sqlite3"
 fi
