@@ -254,6 +254,14 @@ get_set(const struct config *c, struct buf *b, char **names, size_t count,
 	return rc;
 }
 
+time_t
+report_time(void)
+{
+	const char *s = getenv("NASCHECK_NOW");
+
+	return s != NULL ? (time_t)strtoll(s, NULL, 10) : time(NULL);
+}
+
 /* Minutes since the daemon last wrote, or -1 when it looks alive. */
 long
 daemon_silence(const struct config *c, const struct set *set, time_t now)

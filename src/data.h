@@ -52,6 +52,10 @@ int		 get_set(const struct config *c, struct buf *b, char **names,
  */
 int		 evaluate(const struct config *c, struct set *set, time_t now);
 
+/* The time reports are judged at: now, or NASCHECK_NOW (tests), since the
+ * recorded reports get older every day. */
+time_t		 report_time(void);
+
 void		 set_free(struct set *s);
 
 /* Minutes since the daemon last wrote, or -1 when it looks alive. */

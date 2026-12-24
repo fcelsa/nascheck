@@ -243,7 +243,7 @@ cmd_status(const struct config *c, struct buf *b, char **names, size_t count,
     int live)
 {
 	struct set set;
-	time_t now = time(NULL);
+	time_t now = report_time();
 	long silence;
 	size_t i;
 	int rc;
@@ -288,7 +288,7 @@ cmd_check(const struct config *c, struct buf *b, char **names, size_t count,
     int live, int quiet)
 {
 	struct set set;
-	time_t now = time(NULL);
+	time_t now = report_time();
 	size_t i, nwarn = 0, ncrit = 0;
 	enum level l, worst = LEVEL_OK;
 	long silence;

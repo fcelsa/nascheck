@@ -152,8 +152,11 @@ check openas-first-status -c tests/conf/base.conf status
 check openas-first-check -c tests/conf/base.conf check
 
 # The same NAS 17 hours later: fresh self-tests and scrubs, one failed
-# self-test (ada2), its packages.
+# self-test (ada2), its packages. Its scrubs are fresh on the day after
+# the capture (2026-11-09 UTC) only, so the reports are judged then.
 NASCHECK_FIXTURES=$dir/fixtures/openas
+NASCHECK_NOW=1794182400
+export NASCHECK_NOW
 check openas-status -c tests/conf/base.conf status
 check openas-check -c tests/conf/base.conf check
 check openas-custom -c tests/conf/custom.conf check

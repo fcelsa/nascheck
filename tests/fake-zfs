@@ -13,7 +13,7 @@ for arg; do
 done
 if [ -n "$snap" ]; then
 	[ -r "$dir/zfs-snapshots.txt" ] || exit 1
-	exec awk -F '\t' -v now="$(date +%s)" '{ print $1 "\t" now - $2 }' \
+	exec awk -F '\t' -v now="${NASCHECK_NOW:-$(date +%s)}" '{ print $1 "\t" now - $2 }' \
 	    "$dir/zfs-snapshots.txt"
 fi
 [ -r "$dir/zfs-list.txt" ] || exit 1
