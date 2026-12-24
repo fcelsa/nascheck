@@ -15,10 +15,10 @@ ada11    OK     HDD  TOSHIBA HDWD110          MASKED                 1.0T   23C 
 POOL / VDEV                    STATE     READ WRITE CKSUM DISK   HEALTH NOTES
 datastore                      ONLINE                            OK     2.9T, 5% used, scrub 2026-11-07
   raidz1-0                     ONLINE       0     0     0
-    gpt/478L83VFS              ONLINE       0     0     0 ada6   OK
-    gpt/WD-WCC3F2267722        ONLINE       0     0     0 ada10  OK
-    gpt/WD-WMAW31236855        ONLINE       0     0     0 ada7   WARN
-    gpt/283XLPKNS              ONLINE       0     0     0 ada11  OK
+    gpt/SERIAL002              ONLINE       0     0     0 ada6   OK
+    gpt/WD-SERIAL000003        ONLINE       0     0     0 ada10  OK
+    gpt/WD-SERIAL000004        ONLINE       0     0     0 ada7   WARN
+    gpt/SERIAL001              ONLINE       0     0     0 ada11  OK
 openasrz                       ONLINE                            OK     2.0T, 34% used, scrub 2026-11-08
   raidz2-0                     ONLINE       0     0     0
     gpt/zfs-90eae6ca820c426b   ONLINE       0     0     0 ada5   OK

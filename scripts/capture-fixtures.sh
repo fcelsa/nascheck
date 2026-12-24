@@ -1,6 +1,7 @@
 #!/bin/sh
 # Save the raw output of smartctl and zpool from this machine, to be used
-# as test fixtures. Serial numbers and WWNs are masked.
+# as test fixtures. Serial numbers and WWNs are masked, also where a GPT
+# label or a ZFS devid holds the serial of a disk.
 # Run it as root.
 # usage: sh scripts/capture-fixtures.sh [outdir]
 
@@ -43,4 +44,19 @@ if [ "$(uname -s)" = FreeBSD ]; then
 	glabel status >"$out/glabel.txt"
 	gpart show -p >"$out/gpart.txt"
 fi
+# The serials elsewhere, each with a stand-in of the same length, so that
+# the columns stay aligned. No -n standby: a sleeping disk must be masked
+# too, and its identity is read without spinning it up.
+for dev in $(smartctl --scan | awk '{ print $1 }'); do
+	smartctl -i -j "$dev" |
+	    sed -n 's/.*"serial_number": "\([^"]*\)".*/\1/p'
+done | awk 'length($1) >= 6 {
+	n = sprintf("%0*d", length($1), NR)
+	gsub(/[][\\.*^$|]/, "\\\\&", $1)
+	print "s|" $1 "|" n "|g"
+}' >"$out/serials.sed"
+for f in "$out"/*.txt "$out"/*.json; do
+	sed -f "$out/serials.sed" "$f" >"$out/masked" && cat "$out/masked" >"$f"
+done
+rm -f "$out/serials.sed" "$out/masked"
 echo "saved in $out"

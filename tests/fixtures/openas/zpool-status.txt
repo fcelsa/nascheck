@@ -6,10 +6,10 @@ config:
 	NAME                          STATE     READ WRITE CKSUM
 	datastore                     ONLINE       0     0     0
 	  raidz1-0                    ONLINE       0     0     0
-	    /dev/gpt/478L83VFS        ONLINE       0     0     0
-	    /dev/gpt/WD-WCC3F2267722  ONLINE       0     0     0
-	    /dev/gpt/WD-WMAW31236855  ONLINE       0     0     0
-	    /dev/gpt/283XLPKNS        ONLINE       0     0     0
+	    /dev/gpt/SERIAL002        ONLINE       0     0     0
+	    /dev/gpt/WD-SERIAL000003  ONLINE       0     0     0
+	    /dev/gpt/WD-SERIAL000004  ONLINE       0     0     0
+	    /dev/gpt/SERIAL001        ONLINE       0     0     0
 
 errors: No known data errors
 
