@@ -95,6 +95,7 @@ Alt+digit, `@t` Tab, `@d` `@u` down and up, `@n` `@p` page down and up,
 | `tui.c`, `page_*.c` | the interface; one module per page |
 | `action.c` | commands that change something: dialog, run, record |
 | `scrub.c` | progress, schedule and commands of the scrubs |
+| `snapview.c` | datasets and snapshots, inside page 1 |
 | `sysinfo.c`, `sensors.c`, `pkgs.c` | machine, temperatures, packages |
 | `ecc.c` | memory errors: EDAC, FreeBSD machine checks |
 
@@ -111,6 +112,8 @@ Decisions to keep:
 - SATA SSD wear attributes are found by name: ids differ among makers.
 - Finding codes (`health.h`) are stored in the database: only add at the
   end.
+- `zfs destroy` is built in one place, `destroy_command()`: one snapshot,
+  its name typed, never `-r`, `-R`, `-f`. `zfs rollback` is only shown.
 - Memory errors are counted since boot and read where they are shown,
   not stored by the daemon.
 - No SQLite newer than 3.34 (RHEL 9): no RETURNING.

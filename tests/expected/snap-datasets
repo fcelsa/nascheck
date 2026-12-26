@@ -1,0 +1,41 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 4 with findings   live read
+┌─ Datasets of tank ──────────────────────────────────────────────────────────────────────────────────────────────── 5 ┐
+│  NAME          USED   REFER SNAPS NEWEST  MOUNTPOINT                                                                 │
+│  tank          2.9T     98K     -      -  /tank                                                                      │
+│▶   home        1.2T    1.2T     3 30 min  /home                                                                      │
+│    media       1.5T    1.4T     2   21 d  /tank/media                                                                │
+│      photos    100G    100G     -      -  /tank/media/photos                                                         │
+│    vm          200G    8.2K     1   11 h  -                                                                          │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  Enter snapshots  Esc back                                                                                           │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Used space tank · 24h ───────────────────────────────────────────────────────────────────────────── 1h [24h] 7d 30d ┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  History is kept by the daemon, which is not running.                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ arrows select  PgUp/PgDn scroll  t period  r refresh                                           F1-F4/Tab pages  q quit
+exit 0

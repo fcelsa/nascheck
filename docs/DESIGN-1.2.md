@@ -140,8 +140,7 @@ An action is a description, not code scattered in the pages:
         const char *typed;      /* what must be typed, or NULL */
     };
 
-The simulation and the typed name come with the snapshots, the first to
-need them. One module, `action.c`, shows, runs and records them all. The dialog:
+One module, `action.c`, shows, runs and records them all. The dialog:
 
     ┌─ Start a scrub ─────────────────────────────────────────────────────┐
     │ Reads every block of tank and repairs what is damaged from the      │
@@ -255,7 +254,7 @@ one at a time:
     │   $ sudo zfs destroy tank/documents@before-cleanup                  │
     │                                                                     │
     │ Type before-cleanup to confirm: _                                   │
-    │ c copy    Esc cancel                                                │
+    │ Enter run    F2 copy    Esc cancel                                  │
     └─────────────────────────────────────────────────────────────────────┘
 
 Never `-r`, `-R` or `-f`: argv for `zfs destroy` is built in one function

@@ -25,7 +25,7 @@ Done (exit 0).
 │                                ││   da2                            OFFLINE     0     0     0                         │
 │                                ││   da3                            ONLINE      2     0     0                         │
 │                                ││                                                                                    │
-│                                ││ DATASETS (1)                                                                       │
+│                                ││ DATASETS (1)  Enter open                                                           │
 │                                ││ NAME      USED   REFER SNAPS NEWEST  MOUNTPOINT                                    │
 │                                ││ backup    330G    330G     1    5 d  /backup                                       │
 │                                ││                                                                                    │

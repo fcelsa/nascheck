@@ -14,6 +14,7 @@
 #include <wchar.h>
 
 #include "daemon.h"
+#include "trend.h"
 #include "tui.h"
 #include "wcurses.h"
 
@@ -92,7 +93,7 @@ tui_text(struct tui *t, int y, int x, int w, int attr, const char *fmt, ...)
 size_t
 tui_break(const char *text, int w)
 {
-	size_t len = strlen(text), max = w > 0 ? (size_t)w : 1;
+	size_t len = strcspn(text, "\n"), max = w > 0 ? (size_t)w : 1;
 
 	if (len <= max)
 		return len;
@@ -427,6 +428,7 @@ tui_refresh_disks(struct tui *t)
 void
 tui_refresh_pools(struct tui *t)
 {
+	trend_forget();		/* the snapshots too */
 	if (t->set.from_db)
 		daemon_request(t->cfg, "pools");
 	load(t);

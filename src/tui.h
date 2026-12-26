@@ -111,7 +111,10 @@ void	tui_box(struct tui *t, int y, int x, int h, int w, const char *title,
 /* Text clipped to w columns; returns the columns written. */
 int	tui_text(struct tui *t, int y, int x, int w, int attr,
 	    const char *fmt, ...);
-/* Bytes of text that fit in w columns, cut at a space. ASCII only. */
+/*
+ * Bytes of text that fit in w columns, cut at a space or a newline. ASCII
+ * only.
+ */
 size_t	tui_break(const char *text, int w);
 int	tui_level_attr(enum level l);
 /*

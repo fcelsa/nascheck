@@ -20,7 +20,7 @@
 │ ● wdpu6       6.0T ·····    0% ││   gpt/zfs-7e8967af2db4e8f5       ONLINE      0     0     0  /dev/ada4p1  ada4 OK   │
 │ ● zroot       117G ■····   18% ││   gpt/zfs-710ee34411989525       ONLINE      0     0     0  /dev/ada1p1  ada1 OK   │
 │                                ││                                                                                    │
-│                                ││ DATASETS (2)                                                                       │
+│                                ││ DATASETS (2)  Enter open                                                           │
 │                                ││ NAME           USED   REFER SNAPS NEWEST  MOUNTPOINT                               │
 │                                ││ openasrz       693G    196K     -      -  /openasrz                                │
 │                                ││   z2dataset    693G    693G     -      -  /openasrz/z2dataset                      │

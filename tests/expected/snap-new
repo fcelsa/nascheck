@@ -1,0 +1,41 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 4 with findings   live read
+┌─ Snapshots of tank ─────────────────────────────────────────────────────────────────────────────────────────────── 0 ┐
+│  NAME                                                                CREATED             AGE   FREES  NOTES          │
+│                                                                                                                      │
+│  None yet.                                                                                                           │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                       ┌─ Take a snapshot ────────────────────────────────────────────────────┐                       │
+│                       │                                                                      │                       │
+│                       │ Keeps tank as it is now. It is immediate and takes no space at       │                       │
+│                       │ first; then it holds on to the space of what is changed or deleted,  │                       │
+│                       │ until it is destroyed. A copy on the same disks is not a backup.     │                       │
+│                       │                                                                      │                       │
+│                       │   $ tests/fake-sudo zfs snapshot -r tank@abc                         │                       │
+│                       │                                                                      │                       │
+│                       │ Name: abc_                                                           │                       │
+│                       │ Tab:  [x] datasets inside it too                                     │                       │
+│                       │                                                                      │                       │
+│                       │ Enter run    F2 copy    Esc cancel                                   │                       │
+│  n new  Esc back      └──────────────────────────────────────────────────────────────────────┘                       │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Used space tank · 24h ───────────────────────────────────────────────────────────────────────────── 1h [24h] 7d 30d ┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  History is kept by the daemon, which is not running.                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ arrows select  PgUp/PgDn scroll  t period  r refresh                                           F1-F4/Tab pages  q quit
+exit 0

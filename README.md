@@ -129,6 +129,8 @@ local address and vdev labels (which may hold serial numbers).
 | PgUp, PgDn | scroll the details (page 1) or the list (page 3) |
 | `t`, `T` | graph period: 1h, 24h, 7d, 30d (page 1) |
 | `s`, `p`, `x` | start or resume, pause, stop a scrub (page 1, on a pool) |
+| Enter | open a pool: its datasets, then their snapshots; Esc goes back (page 1) |
+| `n`, `d`, `h`, `f`, `b` | new snapshot; destroy, hold or release, files changed since, how to roll back (in the snapshots) |
 | `r` | page 1: ask the daemon to read disks and pools now; page 2: read the system and sensors again |
 | `F5` | sort by name, size or date (page 3) |
 | Esc, ^U | clear the search (page 3) |
@@ -177,6 +179,27 @@ ask for your password, with your own rights: never through the daemon. It
 is recorded in syslog. `sudo`, `doas` or `su` is used, the first installed
 or the one named by `privilege` in `nascheck.conf`; `actions off` only
 shows the commands.
+
+### Snapshots
+
+Enter on a pool lists its datasets, Enter on a dataset its snapshots, with
+their age, what holds them and FREES, the space that destroying that one
+alone gives back: what several share is only in the total, at the top. For
+the selected one there is the directory to copy a lost file from, which
+any user who could read the file can do.
+
+- `n` takes a snapshot: choose its name, and with Tab whether to include
+  the datasets inside.
+- `d` destroys one. It first shows what `zfs destroy -nv` answers, a
+  simulation, then asks for the name of the snapshot. One at a time: never
+  with `-r`, `-R` or `-f`. A snapshot that is held, or that a clone such
+  as a FreeBSD boot environment depends on, is refused, with the reason.
+- `h` holds a snapshot, so that nothing can destroy it, or releases it.
+- `f` lists the files changed since, in `$PAGER` or `less`.
+- `b` explains `zfs rollback` and shows the command, but does not run it:
+  it destroys everything newer.
+
+### The next scrub
 
 The date of the next scrub comes from `periodic.conf` on FreeBSD, and on
 Linux from the cron job of Debian, Ubuntu and Proxmox or the
@@ -388,8 +411,8 @@ the keywords and the defaults used when the file does not exist.
 
 8. ECC memory errors: EDAC on Linux, machine checks on FreeBSD — **done**
 9. Version 1.2 ([design](docs/DESIGN-1.2.md)): notifications,
-   commands and scrubs — **done**; snapshots and explanations of the
-   problems — to do
+   commands, scrubs and snapshots — **done**; explanations of the problems
+   — to do
 
 Releasing: set `VERSION` in the Makefile, add its section to
 [CHANGELOG.md](CHANGELOG.md), commit, then push a tag `vVERSION`; the

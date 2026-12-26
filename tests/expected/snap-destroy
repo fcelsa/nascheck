@@ -1,0 +1,41 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 4 with findings   live read
+┌─ Snapshots of tank/home ──────────────────────────────────────────────────────────────────────────── 3, holding 500G ┐
+│  NAME                                                                CREATED             AGE   FREES  NOTES          │
+│▶ daily-1                                                             2026-11-06 22:20   25 h    1.2G                 │
+│  daily-2                                                             2026-11-07 22:18    1 h    310K  held           │
+│  hourly-9                                                            2026-11-07 22:50 30 min       -  cloned         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                       ┌─ Destroy a snapshot ─────────────────────────────────────────────────┐                       │
+│                       │                                                                      │                       │
+│                       │ The files as they were on 2026-11-06 22:20 can no longer be taken    │                       │
+│                       │ back from here. The files of today are not touched. This cannot be   │                       │
+│                       │ undone.                                                              │                       │
+│                       │                                                                      │                       │
+│                       │   $ zfs destroy -nv tank/home@daily-1                                │                       │
+│                       │   would destroy tank/home@daily-1                                    │                       │
+│                       │   would reclaim 1.12G                                                │                       │
+│                       │                                                                      │                       │
+│                       │   $ tests/fake-sudo zfs destroy tank/home@daily-1                    │                       │
+│  To take back a file, │                                                                      │                       │
+│  /home/.zfs/snapshot/d│ Type daily-1 to confirm: daily-1_                                    │                       │
+│  n new  d destroy  h h│                                                                      │                       │
+└───────────────────────│ Enter run    F2 copy    Esc cancel                                   │───────────────────────┘
+┌─ Used space tank · 24h└──────────────────────────────────────────────────────────────────────┘────── 1h [24h] 7d 30d ┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  History is kept by the daemon, which is not running.                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ arrows select  PgUp/PgDn scroll  t period  r refresh                                           F1-F4/Tab pages  q quit
+exit 0

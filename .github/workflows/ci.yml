@@ -126,6 +126,28 @@ jobs:
             grep -q 'Done (exit 0)' /tmp/scrub
             zpool history citank | grep -q 'zpool scrub citank$'
             zpool status citank | grep 'scan: scrub'
+            # Snapshots, in the same way, on the same pool.
+            keys() {
+                env TERM=xterm-256color LC_ALL=C.UTF-8 LINES=40 COLUMNS=120 \
+                    NASCHECK_PRIVILEGE=env PAGER=cat \
+                    NASCHECK_TUI_SNAPSHOT="$1" nascheck
+            }
+            echo old >/citank/old
+            keys "$(printf 'G@r@rn\025ci@r')"
+            zfs list citank@ci
+            rm /citank/old
+            echo new >/citank/new
+            keys G@r@rf@r | tee /tmp/diff
+            grep -q '/citank/new' /tmp/diff
+            grep -q '/citank/old' /tmp/diff
+            grep old /citank/.zfs/snapshot/ci/old
+            keys G@r@rh@r >/dev/null
+            zfs holds -H citank@ci | grep nascheck
+            keys G@r@rdci@r | grep 'It cannot be destroyed'
+            zfs list citank@ci
+            keys G@r@rh@r >/dev/null
+            keys G@r@rdci@r
+            if zfs list citank@ci; then exit 1; fi
             zpool destroy citank
             service nascheck reload
             service nascheck stop

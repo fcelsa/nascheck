@@ -306,33 +306,40 @@ zfs_map_disks(struct buf *b, struct zfs *z)
 	free(conftxt);
 }
 
+/* Split a line at its tabs, in place. Returns the fields found, up to max. */
+static int
+split(char *line, char *f[], int max)
+{
+	int n = 0;
+
+	while (line != NULL && n < max) {
+		f[n++] = line;
+		if ((line = strchr(line, '\t')) != NULL)
+			*line++ = '\0';
+	}
+	return n;
+}
+
 int
 zfs_datasets(struct buf *b, const char *pool, struct dataset **out)
 {
 	char *argv[] = { tool("NASCHECK_ZFS", "zfs"), "list", "-H", "-p",
-	    "-o", "name,used,avail,refer,mountpoint", "-t",
+	    "-o", "name,used,avail,refer,mountpoint,mounted", "-t",
 	    "filesystem,volume", "-r", (char *)pool, NULL };
-	char *line, *next, *f[5];
+	char *line, *next, *f[6];
 	struct dataset *ds = NULL, *d;
 	size_t n = 0, cap = 0;
 	void *p;
-	int code, k;
+	int code;
 
 	*out = NULL;
 	if (run_capture(argv, b, 1, &code) == -1)
 		return -1;
-	/* One dataset per line, five tab-separated fields; split in place. */
+	/* One dataset per line, six tab-separated fields; split in place. */
 	for (line = b->data; line != NULL && *line != '\0'; line = next) {
 		if ((next = strchr(line, '\n')) != NULL)
 			*next++ = '\0';
-		for (k = 0; k < 5; k++) {
-			f[k] = line;
-			if (k < 4 && (line = strchr(line, '\t')) != NULL)
-				*line++ = '\0';
-			if (line == NULL)
-				break;
-		}
-		if (k < 4)
+		if (split(line, f, 6) < 6)
 			continue;
 		if (n == cap) {
 			cap = cap ? cap * 2 : 32;
@@ -348,6 +355,7 @@ zfs_datasets(struct buf *b, const char *pool, struct dataset **out)
 		d->avail = strtoll(f[2], NULL, 10);
 		d->refer = strtoll(f[3], NULL, 10);
 		d->mountpoint = f[4];
+		d->mounted = strcmp(f[5], "yes") == 0 && f[4][0] == '/';
 	}
 	*out = ds;
 	return (int)n;
@@ -434,6 +442,72 @@ zfs_snapshots(struct buf *b, struct snapshots **out)
 		snapshot_space(sn, n);
 	*out = sn;
 	return (int)n;
+}
+
+int
+zfs_dataset_snapshots(struct buf *b, const char *dataset,
+    struct snapshot **out)
+{
+	char *argv[] = { tool("NASCHECK_ZFS", "zfs"), "list", "-H", "-p",
+	    "-d", "1", "-t", "snapshot", "-o",
+	    "name,creation,used,userrefs,clones", "-s", "creation",
+	    (char *)(uintptr_t)dataset, NULL };
+	char *line, *next, *at, *f[5];
+	struct snapshot *sn = NULL, *s;
+	size_t n = 0, cap = 0;
+	void *p;
+	int code;
+
+	*out = NULL;
+	if (run_capture(argv, b, 1, &code) == -1 || code != 0)
+		return -1;
+	for (line = b->data; line != NULL && *line != '\0'; line = next) {
+		if ((next = strchr(line, '\n')) != NULL)
+			*next++ = '\0';
+		if (split(line, f, 5) < 5 || (at = strchr(f[0], '@')) == NULL)
+			continue;
+		if (n == cap) {
+			cap = cap ? cap * 2 : 32;
+			if ((p = realloc(sn, cap * sizeof(*sn))) == NULL) {
+				free(sn);
+				return -1;
+			}
+			sn = p;
+		}
+		s = &sn[n++];
+		s->name = at + 1;
+		s->created = strtoll(f[1], NULL, 10);
+		s->used = strtoll(f[2], NULL, 10);
+		s->holds = atoi(f[3]);
+		s->clones = strcmp(f[4], "-") == 0 ? "" : f[4];
+	}
+	*out = sn;
+	return (int)n;
+}
+
+int
+zfs_hold_tag(struct buf *b, const char *snapshot, char *tag, size_t size)
+{
+	char *argv[] = { tool("NASCHECK_ZFS", "zfs"), "holds", "-H",
+	    (char *)(uintptr_t)snapshot, NULL };
+	char *f[3];
+	int code;
+
+	if (run_capture(argv, b, 1, &code) == -1 || code != 0 ||
+	    split(b->data, f, 3) < 3)
+		return -1;
+	snprintf(tag, size, "%s", f[1]);
+	return 0;
+}
+
+int
+zfs_destroy_try(struct buf *b, const char *snapshot)
+{
+	char *argv[] = { tool("NASCHECK_ZFS", "zfs"), "destroy", "-nv",
+	    (char *)(uintptr_t)snapshot, NULL };
+	int code;
+
+	return run_capture(argv, b, 1, &code) == -1 || code != 0 ? -1 : 0;
 }
 
 void

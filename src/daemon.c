@@ -419,6 +419,7 @@ refresh_pools(struct daemon *dm)
 {
 	time_t wall = time(NULL);
 
+	trend_forget();		/* and the snapshots, when judging them */
 	if (db_begin(&dm->db) == -1 || collect_pools(dm, 0, wall) == -1 ||
 	    db_heartbeat(&dm->db, wall) == -1 || db_commit(&dm->db) == -1) {
 		syslog(LOG_ERR, "database: %s", db_error(&dm->db));

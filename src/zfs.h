@@ -8,6 +8,7 @@
 #include "run.h"
 
 #define ZFS_NAME	64
+#define ZFS_FULL_NAME	256	/* of a dataset, and of a snapshot */
 
 /* Where a vdev sits in the pool layout. */
 enum vdev_section {
@@ -92,6 +93,7 @@ struct dataset {
 	int64_t		 used;		/* bytes, with children */
 	int64_t		 avail;
 	int64_t		 refer;		/* bytes of this dataset alone */
+	int		 mounted;	/* mountpoint is really its own */
 };
 
 /*
@@ -115,6 +117,31 @@ struct snapshots {
  * place in b. Returns the count with a malloc'ed array in *out, or -1.
  */
 int	zfs_snapshots(struct buf *b, struct snapshots **out);
+
+struct snapshot {
+	const char	*name;		/* what follows "@" */
+	const char	*clones;	/* datasets made from it, or "" */
+	int64_t		 created;
+	int64_t		 used;		/* bytes that destroying it frees */
+	int		 holds;
+};
+
+/*
+ * The snapshots of one dataset, the oldest first. The strings point into
+ * b. Returns the count with a malloc'ed array in *out, or -1.
+ */
+int	zfs_dataset_snapshots(struct buf *b, const char *dataset,
+	    struct snapshot **out);
+
+/* The first tag that holds a snapshot. Returns 0 or -1. */
+int	zfs_hold_tag(struct buf *b, const char *snapshot, char *tag,
+	    size_t size);
+
+/*
+ * What destroying a snapshot would do, in ZFS's words, left in b; nothing
+ * is destroyed. Returns 0, or -1 if ZFS would refuse.
+ */
+int	zfs_destroy_try(struct buf *b, const char *snapshot);
 
 /*
  * What a top-level vdev means for redundancy, in one line; ntop is the

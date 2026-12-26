@@ -24,7 +24,7 @@
 │                                ││ gpt/log0                         ONLINE      0     0     0  /dev/ada1p2  ada1 WARN │
 │                                ││ gpt/spare0                       AVAIL       0     0     0  /dev/ada2p1  ada2 -    │
 │                                ││                                                                                    │
-│                                ││ DATASETS (5)                                                                       │
+│                                ││ DATASETS (5)  Enter open                                                           │
 │                                ││ NAME          USED   REFER SNAPS NEWEST  MOUNTPOINT                                │
 │                                ││ tank          2.9T     98K     -      -  /tank                                     │
 │                                ││   home        1.2T    1.2T     3 30 min  /home                                     │

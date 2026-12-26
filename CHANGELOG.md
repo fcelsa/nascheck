@@ -11,6 +11,10 @@
   resume, pause and stop it: the command is shown, and runs in the
   terminal through sudo, doas or su only after Enter. `actions off` only
   shows commands, `privilege` chooses how to become root.
+- Snapshots: Enter on a pool opens its datasets, then the snapshots of
+  each, with the directory to copy a lost file from. Take, destroy (after
+  a simulation, typing the name), hold and release them, list the files
+  changed since.
 
 ## 1.1.0 — 2026-12-24
 

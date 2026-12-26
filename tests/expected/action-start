@@ -19,7 +19,7 @@ Done (exit 0).
 │ ● ada10  HDD   1.0T        23  ││ VDEV                             STATE    READ WRITE CKSUM DEVICE       DISK       │
 │ ● ada11  HDD   1.0T        23  ││ ada8p3                           ONLINE      0     0     0  /dev/ada8p3  ada8 WARN │
 │                                ││                                                                                    │
-│ ZFS POOLS               used   ││ DATASETS (23)                                                                      │
+│ ZFS POOLS               used   ││ DATASETS (23)  Enter open                                                          │
 │ ● datastore   2.9T ·····    5% ││ NAME                                      USED   REFER SNAPS NEWEST  MOUNTPOINT    │
 │ ● openasrz    2.0T ■■···   34% ││ zroot                                      22G     98K     -      -  /zroot        │
 │ ● wdpu6       6.0T ·····    0% ││   ROOT                                     22G     98K     -      -  none          │

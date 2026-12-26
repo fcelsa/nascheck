@@ -7,6 +7,7 @@
 #include <pwd.h>
 #include <signal.h>
 #include <spawn.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -80,9 +81,8 @@ privilege(const struct config *c)
 	return in_path("sudo") ? "sudo" : in_path("doas") ? "doas" : "su";
 }
 
-void
-action_open(struct tui *t, const char *title, const char *what,
-    const char *const argv[])
+int
+action_command(struct tui *t, const char *const argv[])
 {
 	static const char *const su[] = { "su", "-", "root", "-c" };
 	struct action *a = &t->act;
@@ -117,11 +117,47 @@ action_open(struct tui *t, const char *title, const char *what,
 		used += len;
 	}
 	a->argv[n] = NULL;
-	snprintf(a->what, sizeof(a->what), "%s", what);
-	a->title = title;
-	return;
+	return 0;
 too_long:
 	snprintf(t->msg, sizeof(t->msg), "the command is too long");
+	a->title = NULL;
+	return -1;
+}
+
+int
+action_open(struct tui *t, const char *title, const char *what,
+    const char *const argv[])
+{
+	memset(&t->act, 0, sizeof(t->act));
+	t->act.title = title;
+	snprintf(t->act.what, sizeof(t->act.what), "%s", what);
+	return argv != NULL ? action_command(t, argv) : 0;
+}
+
+/* $PAGER when it is a plain name, or less. */
+static const char *
+pager(void)
+{
+	const char *p = getenv("PAGER");
+
+	return p != NULL && *p != '\0' && strchr(p, ' ') == NULL ? p : "less";
+}
+
+void
+action_pager(struct tui *t)
+{
+	size_t n = strlen(t->act.line);
+
+	t->act.pager = 1;
+	snprintf(t->act.line + n, sizeof(t->act.line) - n, " | %s", pager());
+}
+
+/* May Enter run it? */
+static int
+runnable(const struct tui *t)
+{
+	return t->act.line[0] != '\0' && !t->act.show_only &&
+	    t->cfg->actions && !t->demo;
 }
 
 /* Text wrapped in the dialog from row y on; returns the row after it. */
@@ -130,14 +166,36 @@ put_text(struct tui *t, int y, int x, int w, int attr, const char *text)
 {
 	size_t len;
 
-	for (; *text != '\0'; text += len + strspn(text + len, " ")) {
+	for (; *text != '\0'; text += len) {
 		len = tui_break(text, w);
 		if (y >= 0)
 			tui_text(t, y++, x, w, attr, "%.*s", (int)len, text);
 		else
 			y--;	/* only counting */
+		len += text[len] == '\n' ? 1 : strspn(text + len, " ");
 	}
 	return y;
+}
+
+/* The rows of a text in w columns. */
+static int
+rows(struct tui *t, int w, const char *text)
+{
+	return -put_text(t, -1, 0, w, 0, text) - 1;
+}
+
+/* The field to type in, with the end of a long input in sight. */
+static void
+draw_input(struct tui *t, int y, int x, int w)
+{
+	const struct action *a = &t->act;
+	int c, len = (int)strlen(a->input), room;
+
+	c = a->ask == ASK_NAME ? tui_text(t, y, x, w, 0, "Name: ") :
+	    tui_text(t, y, x, w - 12, 0, "Type %s to confirm: ", a->word);
+	room = w - c - 1;
+	tui_text(t, y, x + c, w - c, A_BOLD, "%s_", a->input +
+	    (len > room ? len - room : 0));
 }
 
 void
@@ -145,23 +203,46 @@ action_draw(struct tui *t)
 {
 	const struct action *a = &t->act;
 	int w = COLS - 4 < DIALOG_W ? COLS - 4 : DIALOG_W, iw = w - 4;
-	int x = (COLS - w) / 2, y, h, i;
+	int x = (COLS - w) / 2, y, h, i, c, run = runnable(t);
+	/* Without Enter there is nothing to confirm, but a name to choose. */
+	int input = a->ask == ASK_NAME || (a->ask == ASK_WORD && run);
 
-	/* Negative rows count: -1 stands for none yet. */
-	h = -put_text(t, -1, 0, iw, 0, a->what) - 1;
-	h += -put_text(t, -1, 0, iw - 4, 0, a->line) - 1;
-	h += 6;		/* the borders, three blank rows, the keys */
-	y = (LINES - h) / 2;
+	h = 5 + rows(t, iw, a->what);	/* borders, blank rows, the keys */
+	if (a->before[0] != '\0')
+		h += 1 + rows(t, iw - 2, a->before);
+	if (a->line[0] != '\0')
+		h += 1 + rows(t, iw - 4, a->line);
+	if (input)
+		h += 2;
+	if (a->flag_label != NULL)
+		h++;
+	y = LINES > h ? (LINES - h) / 2 : 0;
 	for (i = 0; i < h; i++)
 		mvhline(y + i, x, ' ', w);
 	tui_box(t, y, x, h, w, a->title, NULL);
-	y = put_text(t, y + 2, x + 2, iw, 0, a->what) + 1;
-	tui_text(t, y, x + 4, 1, COLOR_PAIR(C_DIM), "$");
-	y = put_text(t, y, x + 6, iw - 4, COLOR_PAIR(C_ACCENT) | A_BOLD,
-	    a->line) + 1;
-	tui_text(t, y, x + 2, iw, COLOR_PAIR(C_DIM), "%sc copy    Esc %s",
-	    t->cfg->actions && !t->demo ? "Enter run    " : "",
-	    t->cfg->actions && !t->demo ? "cancel" : "close");
+	x += 2;
+	y = put_text(t, y + 2, x, iw, 0, a->what) + 1;
+	if (a->before[0] != '\0')
+		y = put_text(t, y, x + 2, iw - 2, COLOR_PAIR(C_DIM),
+		    a->before) + 1;
+	if (a->line[0] != '\0') {
+		tui_text(t, y, x + 2, 1, COLOR_PAIR(C_DIM), "$");
+		y = put_text(t, y, x + 4, iw - 4, COLOR_PAIR(C_ACCENT) |
+		    A_BOLD, a->line) + 1;
+	}
+	if (input) {
+		draw_input(t, y, x, iw);
+		if (a->flag_label != NULL)
+			tui_text(t, ++y, x, iw, 0, "Tab:  [%c] %s", a->flag ?
+			    'x' : ' ', a->flag_label);
+		y += 2;
+	}
+	c = run ? tui_text(t, y, x, iw, COLOR_PAIR(C_DIM), "Enter run    ") : 0;
+	if (a->line[0] != '\0')
+		c += tui_text(t, y, x + c, iw - c, COLOR_PAIR(C_DIM),
+		    "%s copy    ", input ? "F2" : "c");
+	tui_text(t, y, x + c, iw - c, COLOR_PAIR(C_DIM), "Esc %s", run ?
+	    "cancel" : "close");
 }
 
 /* Copy through the terminal (OSC 52): it works over ssh too. */
@@ -192,9 +273,12 @@ copy(struct tui *t)
 	    "command copied, if the terminal allows it");
 }
 
-/* Run argv on the terminal. Returns its exit code, 128 + a signal, or -1. */
+/*
+ * Run argv on the terminal, except for the descriptors given (or -1).
+ * Returns its exit code, 128 + a signal, or -1.
+ */
 static int
-spawn(char *const argv[], int err_fd)
+spawn(char *const argv[], int in_fd, int out_fd, int err_fd)
 {
 	posix_spawn_file_actions_t fa;
 	posix_spawnattr_t at;
@@ -210,6 +294,10 @@ spawn(char *const argv[], int err_fd)
 	posix_spawnattr_setsigdefault(&at, &def);
 	posix_spawnattr_setflags(&at, POSIX_SPAWN_SETSIGDEF);
 	posix_spawn_file_actions_init(&fa);
+	if (in_fd != -1)
+		posix_spawn_file_actions_adddup2(&fa, in_fd, 0);
+	if (out_fd != -1)
+		posix_spawn_file_actions_adddup2(&fa, out_fd, 1);
 	if (err_fd != -1)	/* ours goes to /dev/null */
 		posix_spawn_file_actions_adddup2(&fa, err_fd, 2);
 	err = posix_spawnp(&pid, argv[0], &fa, &at, argv, environ);
@@ -223,6 +311,33 @@ spawn(char *const argv[], int err_fd)
 		if (errno != EINTR)
 			return -1;
 	return WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
+}
+
+/*
+ * Run the command with its output in a file, then the pager on it: not
+ * together, or sudo and the pager would both want the keyboard. Returns
+ * the exit code of the command.
+ */
+static int
+run_paged(struct tui *t)
+{
+	char *argv[] = { (char *)(uintptr_t)pager(), NULL };
+	FILE *f = tmpfile();
+	int code;
+
+	if (f == NULL) {
+		printf("tmpfile: %s\n", strerror(errno));
+		return -1;
+	}
+	code = spawn(t->act.argv, -1, fileno(f), t->err_fd);
+	if (code == 0 && lseek(fileno(f), 0, SEEK_END) == 0) {
+		printf("Nothing to show.\n");
+	} else if (code == 0) {
+		lseek(fileno(f), 0, SEEK_SET);
+		spawn(argv, fileno(f), -1, t->err_fd);
+	}
+	fclose(f);
+	return code;
 }
 
 /* Leave the screen, run the command where everybody can see it, return. */
@@ -243,7 +358,8 @@ run(struct tui *t)
 		sigaction(sigs[i], &ign, &old[i]);
 	printf("\n$ %s\n", t->act.line);
 	fflush(stdout);
-	code = spawn(t->act.argv, t->err_fd);
+	code = t->act.pager ? run_paged(t) :
+	    spawn(t->act.argv, -1, -1, t->err_fd);
 	if (code == 0)
 		printf("\nDone (exit 0).");
 	else if (code > 0)
@@ -275,18 +391,61 @@ run(struct tui *t)
 		snprintf(t->msg, sizeof(t->msg), "the command failed");
 }
 
+/* Typing in the dialog. Returns 1 if the key was for it. */
+static int
+input_key(struct tui *t, int ch)
+{
+	struct action *a = &t->act;
+	size_t n = strlen(a->input);
+
+	if (ch == KEY_BACKSPACE || ch == 127 || ch == 8) {
+		if (n > 0)
+			a->input[n - 1] = '\0';
+	} else if (ch == 21) {			/* ^U */
+		a->input[0] = '\0';
+	} else if (ch == '\t' && a->flag_label != NULL) {
+		a->flag = !a->flag;
+	} else if (ch >= ' ' && ch < 127) {
+		/* The characters ZFS allows in a name; no spaces in ours. */
+		if (n + 1 < sizeof(a->input) && (a->ask == ASK_WORD ||
+		    strchr("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+		    "0123456789_.:-", ch) != NULL)) {
+			a->input[n] = (char)ch;
+			a->input[n + 1] = '\0';
+		}
+	} else {
+		return 0;
+	}
+	if (a->changed != NULL)
+		a->changed(t);
+	return 1;
+}
+
 void
 action_key(struct tui *t, int ch)
 {
-	if (ch == 'c') {
+	struct action *a = &t->act;
+	int run_it = runnable(t);
+
+	if ((a->ask == ASK_NAME || (a->ask == ASK_WORD && run_it)) &&
+	    input_key(t, ch))
+		return;
+	if ((ch == 'c' || ch == KEY_F(2)) && a->line[0] != '\0') {
 		copy(t);
 	} else if (ch == 27 || ch == 'q') {
-		t->act.title = NULL;
-	} else if ((ch == '\n' || ch == '\r' || ch == KEY_ENTER) &&
-	    t->cfg->actions && !t->demo) {
+		a->title = NULL;
+	} else if (ch == '\n' || ch == '\r' || ch == KEY_ENTER) {
+		if (!run_it && a->line[0] != '\0')
+			return;
+		if ((a->ask == ASK_WORD && strcmp(a->input, a->word) != 0) ||
+		    (a->ask == ASK_NAME && a->input[0] == '\0')) {
+			snprintf(t->msg, sizeof(t->msg), "type the name first");
+			return;
+		}
 		/* A test runs its stand-in, never the command itself. */
-		if (!t->snapshot || getenv("NASCHECK_PRIVILEGE") != NULL)
+		if (run_it && (!t->snapshot ||
+		    getenv("NASCHECK_PRIVILEGE") != NULL))
 			run(t);
-		t->act.title = NULL;
+		a->title = NULL;
 	}
 }

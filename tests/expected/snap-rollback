@@ -1,0 +1,41 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 4 with findings   live read
+┌─ Snapshots of tank/home ──────────────────────────────────────────────────────────────────────────── 3, holding 500G ┐
+│  NAME                                                                CREATED             AGE   FREES  NOTES          │
+│▶ daily-1                                                             2026-11-06 22:20   25 h    1.2G                 │
+│  daily-2                                                             2026-11-07 22:18    1 h    310K  held           │
+│  hourly-9                                                            2026-11-07 22:50 30 min       -  cloned         │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                       ┌─ Roll back ──────────────────────────────────────────────────────────┐                       │
+│                       │                                                                      │                       │
+│                       │ Takes all of tank/home back to 2026-11-06 22:20. Everything written  │                       │
+│                       │ since is lost, and so are the newer snapshots. To take back some     │                       │
+│                       │ files, copy them from the snapshot instead. nascheck shows this      │                       │
+│                       │ command and does not run it.                                         │                       │
+│                       │                                                                      │                       │
+│                       │   $ tests/fake-sudo zfs rollback -r tank/home@daily-1                │                       │
+│                       │                                                                      │                       │
+│  To take back a file, │ c copy    Esc close                                                  │                       │
+│  /home/.zfs/snapshot/d└──────────────────────────────────────────────────────────────────────┘                       │
+│  n new  d destroy  h hold  f files changed  b roll back  Esc back                                                    │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+┌─ Used space tank · 24h ───────────────────────────────────────────────────────────────────────────── 1h [24h] 7d 30d ┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  History is kept by the daemon, which is not running.                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ arrows select  PgUp/PgDn scroll  t period  r refresh                                           F1-F4/Tab pages  q quit
+exit 0

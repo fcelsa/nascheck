@@ -6,6 +6,7 @@
 
 #include "health.h"
 #include "scrub.h"
+#include "snapview.h"
 #include "trend.h"
 #include "tui.h"
 #include "wcurses.h"
@@ -513,68 +514,23 @@ draw_vdevs(struct tui *t, struct view *v, const struct pool *p)
 	}
 }
 
-/* A dataset as listed: its last name component, two spaces per level. */
-static const char *
-ds_leaf(const char *name, int *indent)
-{
-	const char *leaf = name;
-
-	for (*indent = 0; *name != '\0'; name++)
-		if (*name == '/') {
-			*indent += 2;
-			leaf = name + 1;
-		}
-	return leaf;
-}
-
-/*
- * Filesystems and volumes, indented by depth under the pool, with how many
- * snapshots each has and the age of the newest.
- */
+/* The datasets, with how many snapshots each has and the age of the newest. */
 static void
 draw_datasets(struct tui *t, struct view *v)
 {
-	const char *leaf;
-	const struct snapshots *sn;
-	char used[16], refer[16], age[24], title[32];
-	time_t now = report_time();
-	int i, r, c, n, indent, nw = 4;
+	int i, r, c, nw = ds_name_width(t, v->w / 2);
 
-	/* The name column fits the widest name, up to half the row. */
-	for (i = 0; i < t->nds; i++) {
-		leaf = ds_leaf(t->ds[i].name, &indent);
-		if ((n = indent + (int)strlen(leaf)) > nw)
-			nw = n;
+	if ((r = vrow(v)) >= 0) {
+		c = tui_text(t, r, v->x, v->w, COLOR_PAIR(C_TITLE) | A_BOLD,
+		    "DATASETS (%d)", t->nds);
+		tui_text(t, r, v->x + c + 2, v->w - c - 2, COLOR_PAIR(C_ACCENT),
+		    "Enter open");
 	}
-	if (nw > v->w / 2)
-		nw = v->w / 2;
-
-	snprintf(title, sizeof(title), "DATASETS (%d)", t->nds);
-	vput(t, v, COLOR_PAIR(C_TITLE) | A_BOLD, "%s", title);
 	if ((r = vrow(v)) >= 0)
-		tui_text(t, r, v->x, v->w, COLOR_PAIR(C_DIM), "%-*s %7s %7s "
-		    "%5s %6s  %s", nw, "NAME", "USED", "REFER", "SNAPS", "NEWEST",
-		    "MOUNTPOINT");
-	for (i = 0; i < t->nds; i++) {
-		if ((r = vrow(v)) < 0)
-			continue;
-		leaf = ds_leaf(t->ds[i].name, &indent);
-		tui_text(t, r, v->x, nw, 0, "%*s%s", indent, "", leaf);
-		c = nw + 1;
-		c += tui_text(t, r, v->x + c, v->w - c, COLOR_PAIR(C_DIM),
-		    "%7s %7s ", fmt_size((uint64_t)t->ds[i].used, used,
-		    sizeof(used)), fmt_size((uint64_t)t->ds[i].refer, refer,
-		    sizeof(refer)));
-		if ((sn = trend_snapshots(t->ds[i].name)) != NULL)
-			c += tui_text(t, r, v->x + c, v->w - c,
-			    COLOR_PAIR(C_ACCENT), "%5d %6s", sn->count,
-			    fmt_age(now - sn->newest, age, sizeof(age)));
-		else
-			c += tui_text(t, r, v->x + c, v->w - c,
-			    COLOR_PAIR(C_DIM), "%5s %6s", "-", "-");
-		tui_text(t, r, v->x + c, v->w - c, COLOR_PAIR(C_DIM), "  %s",
-		    t->ds[i].mountpoint);
-	}
+		ds_header(t, r, v->x, v->w, nw);
+	for (i = 0; i < t->nds; i++)
+		if ((r = vrow(v)) >= 0)
+			ds_row(t, r, v->x, v->w, nw, i, 0);
 }
 
 /* The last scan or the one under way, who schedules them, the keys. */
@@ -780,6 +736,12 @@ draw(struct tui *t, int y, int x, int h, int w)
 	if (t->sel >= items(t))
 		t->sel = items(t) > 0 ? items(t) - 1 : 0;
 	load_history(t);
+	if (snapview_active()) {
+		snapview_draw(t, y, x, th, w);
+		if (gh > 0)
+			draw_graph(t, y + th, x, gh, w);
+		return;
+	}
 	draw_list(t, y, x, th, lw);
 	v.off = t->detail_off;
 	if (d != NULL) {
@@ -817,7 +779,16 @@ key(struct tui *t, int ch)
 {
 	size_t n = items(t);
 
+	if (snapview_active() && ch != 't' && ch != 'T')
+		return snapview_key(t, ch);
 	switch (ch) {
+	case '\n':
+	case '\r':
+	case KEY_ENTER:
+		if (sel_pool(t) == NULL || t->nds == 0)
+			return 0;
+		snapview_open(t);
+		return 1;
 	case KEY_DOWN:
 	case 'j':
 		if (t->sel + 1 < n)
@@ -883,6 +854,14 @@ static void
 reload(struct tui *t)
 {
 	t->hist_valid = 0;
+	snapview_reload();
+}
+
+static void
+fini(struct tui *t)
+{
+	(void)t;
+	snapview_free();
 }
 
 const struct page page_disks = {
@@ -893,6 +872,6 @@ const struct page page_disks = {
 	reload,
 	tui_refresh_disks,
 	0,
-	NULL,
+	fini,
 	tick,
 };

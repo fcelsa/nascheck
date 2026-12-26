@@ -2,17 +2,33 @@
 # Stand-in for zfs, replaying the fixtures:
 #   zfs list ... -r POOL        the datasets of POOL from zfs-list.txt
 #   zfs list ... name,usedbysnapshots ...   zfs-snapspace.txt
+#   zfs list ... -d 1 ... SET   the snapshots of SET from the same file
+#   zfs holds, zfs destroy -nv  fixed answers; nothing else is accepted
 #   zfs list ... -t snapshot    zfs-snapshots.txt, whose times are seconds
 #                               before now, so that ages do not drift
 
 dir=${NASCHECK_FIXTURES:-$(dirname "$0")/fixtures}
 
+case "$1 $2" in
+"holds -H")
+	printf '%s\tbackup\tThu Nov  5 03:00 2026\n' "$3"
+	exit 0 ;;
+"destroy -nv")
+	printf 'would destroy %s\nwould reclaim 1.12G\n' "$3"
+	exit 0 ;;
+esac
 [ "$1" = list ] || exit 2
 for arg; do
 	[ "$arg" = snapshot ] && snap=1
+	[ "$arg" = -d ] && one=1
 	[ "$arg" = name,usedbysnapshots ] && exec cat "$dir/zfs-snapspace.txt"
 	pool=$arg	# the pool is the last argument
 done
+if [ -n "$one" ]; then
+	exec awk -F '\t' -v now="${NASCHECK_NOW:-$(date +%s)}" -v d="$pool@" \
+	    'index($1, d) == 1 { print $1 "\t" now - $2 "\t" $3 "\t" $4 "\t" $5 }' \
+	    "$dir/zfs-snapshots.txt"
+fi
 if [ -n "$snap" ]; then
 	[ -r "$dir/zfs-snapshots.txt" ] || exit 1
 	exec awk -F '\t' -v now="${NASCHECK_NOW:-$(date +%s)}" '{ print $1 "\t" now - $2 }' \

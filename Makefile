@@ -28,7 +28,7 @@ CURSES_LIBS=	-lncursesw
 SRCS=		src/main.c src/action.c src/config.c src/daemon.c \
 		src/data.c src/db.c src/ecc.c \
 		src/health.c src/json.c src/notify.c src/run.c src/scrub.c \
-		src/smart.c src/zfs.c \
+		src/smart.c src/snapview.c src/zfs.c \
 		src/tui.c src/page_disks.c src/page_health.c src/page_packages.c \
 		src/page_system.c \
 		src/pkgs.c src/sensors.c src/sysinfo.c src/trend.c
@@ -50,7 +50,7 @@ ${PROG}: ${OBJS}
 ${OBJS}: src/action.h src/config.h src/daemon.h src/data.h \
 		src/db.h src/ecc.h src/health.h \
 		src/json.h src/notify.h src/pkgs.h src/run.h src/scrub.h \
-		src/sensors.h src/smart.h \
+		src/sensors.h src/smart.h src/snapview.h \
 		src/sysinfo.h src/trend.h \
 		src/tui.h src/wcurses.h src/zfs.h vendor/yyjson/yyjson.h
 

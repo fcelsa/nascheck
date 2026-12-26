@@ -280,7 +280,37 @@ NASCHECK_TUI_SNAPSHOT=Gp@r
 check action-pause -l -c tests/conf/base.conf
 NASCHECK_TUI_SNAPSHOT=Gp@e
 LINES=24 COLUMNS=80 check action-cancel -l -c tests/conf/base.conf
-unset NASCHECK_PRIVILEGE
+
+# Datasets and snapshots: Enter opens the pool, then tank/home, whose
+# snapshots are daily-1, daily-2 (held) and hourly-9 (cloned).
+NASCHECK_TUI_SNAPSHOT=Gk@r@d
+check snap-datasets -l -c tests/conf/base.conf
+PAGER=cat
+export PAGER
+home=Gk@r@d@r
+NASCHECK_TUI_SNAPSHOT=${home}gddaily-1
+check snap-destroy -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=${home}gddaily-1@r
+like snap-destroy-run '^asked to run: .zfs. .destroy. .tank/home@daily-1.$'
+NASCHECK_TUI_SNAPSHOT=${home}gddaily-@r
+like snap-destroy-wrong 'type the name first'
+NASCHECK_TUI_SNAPSHOT=${home}d
+like snap-destroy-cloned 'It cannot be destroyed'
+NASCHECK_TUI_SNAPSHOT=${home}@ud
+like snap-destroy-held 'A hold, "backup", protects this'
+NASCHECK_TUI_SNAPSHOT=${home}gh@r
+like snap-hold '^asked to run: .zfs. .hold. .nascheck. .tank/home@daily-1.$'
+NASCHECK_TUI_SNAPSHOT=${home}@uh@r
+like snap-release '^asked to run: .zfs. .release. .backup. .tank/home@daily-2.$'
+NASCHECK_TUI_SNAPSHOT=${home}gf@r
+like snap-diff '^asked to run: .zfs. .diff. .tank/home@daily-1.$'
+NASCHECK_TUI_SNAPSHOT=${home}gb@r
+check snap-rollback -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=$(printf 'Gk@r@rn\025a b/c@t')
+check snap-new -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT="$NASCHECK_TUI_SNAPSHOT@r"
+like snap-new-run '^asked to run: .zfs. .snapshot. .-r. .tank@abc.$'
+unset NASCHECK_PRIVILEGE PAGER
 NASCHECK_FIXTURES=$dir/fixtures/openas NASCHECK_NOW=1794182400
 
 # A demo hides the host, its address and the vdev labels.
