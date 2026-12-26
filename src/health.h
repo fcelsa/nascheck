@@ -16,9 +16,45 @@ enum level {
 	LEVEL_CRIT
 };
 
+/*
+ * What a finding is about, whatever its numbers. Stored in the database:
+ * add at the end, never reorder.
+ */
+enum finding_code {
+	F_SMART_READ = 1,	/* no SMART data */
+	F_SMART_STATUS,		/* the disk's own verdict */
+	F_ATTR_FAILING,		/* object: the attribute */
+	F_ATTR_LIMIT,		/* object: the attribute */
+	F_NVME_WARNING,		/* object: which one */
+	F_NVME_WEAR,
+	F_NVME_MEDIA,
+	F_TEMP,
+	F_SELFTEST_FAILED,
+	F_SELFTEST_OLD,		/* or none */
+	F_DATA_OLD,
+	F_ATTR_GROWS,		/* object: the attribute */
+	F_NVME_MEDIA_GROWS,
+	F_CRC_GROWS,
+	F_WEAR_SOON,
+	F_SCRUB_ERRORS,
+	F_SCRUB_OLD,		/* or none */
+	F_POOL_STATE,
+	F_VDEV_STATE,		/* object: the vdev */
+	F_VDEV_ERRORS,		/* object: the vdev */
+	F_DATA_ERRORS,
+	F_POOL_USED,
+	F_POOL_FULL_SOON,
+	F_SNAP_COUNT,		/* object: the dataset */
+	F_SNAP_SPACE,
+	F_ECC_CORRECTED,
+	F_ECC_UNCORRECTED
+};
+
 #define HEALTH_MAX_FINDINGS	16
 
 struct finding {
+	enum finding_code code;
+	char		object[64];	/* "" when the code says it all */
 	char		text[88];
 	enum level	level;
 };
@@ -48,7 +84,8 @@ struct limit	health_temp_limit(const struct config *c, const struct disk *d);
 enum level	limit_level(int64_t v, const struct limit *lim);
 
 /* Add a finding with a printf-style text. */
-void		health_add(struct health *h, enum level l, const char *fmt, ...);
+void		health_add(struct health *h, enum level l, enum finding_code code,
+		    const char *object, const char *fmt, ...);
 
 /* Power-on hours since the last self-test; the test and the power-on
  * hours must be known. */

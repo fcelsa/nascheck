@@ -295,7 +295,7 @@ evaluate(const struct config *c, struct set *set, time_t now)
 			continue;
 		age = now - set->when[i];
 		if (age > c->smart_interval + c->wake_after)
-			health_add(&set->dh[i], LEVEL_WARN,
+			health_add(&set->dh[i], LEVEL_WARN, F_DATA_OLD, "",
 			    "SMART data is %lld h old", (long long)age / 3600);
 	}
 	health_memory(c, &set->ecc, &set->mh);

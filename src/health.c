@@ -13,7 +13,8 @@ level_name(enum level l)
 
 /* Record a finding; the worst level is tracked even when the list is full. */
 void
-health_add(struct health *h, enum level l, const char *fmt, ...)
+health_add(struct health *h, enum level l, enum finding_code code,
+    const char *object, const char *fmt, ...)
 {
 	va_list ap;
 
@@ -24,6 +25,8 @@ health_add(struct health *h, enum level l, const char *fmt, ...)
 	va_start(ap, fmt);
 	vsnprintf(h->f[h->n].text, sizeof(h->f[h->n].text), fmt, ap);
 	va_end(ap);
+	snprintf(h->f[h->n].object, sizeof(h->f[h->n].object), "%s", object);
+	h->f[h->n].code = code;
 	h->f[h->n++].level = l;
 }
 
@@ -39,13 +42,14 @@ limit_level(int64_t v, const struct limit *lim)
 
 /* Check v against lim and report it as "<what> <v><unit> (limit N)". */
 static void
-check_limit(struct health *h, const struct limit *lim, int64_t v,
-    const char *what, const char *unit)
+check_limit(struct health *h, enum finding_code code, const char *object,
+    const struct limit *lim, int64_t v, const char *what, const char *unit)
 {
 	enum level l = limit_level(v, lim);
 
 	if (l != LEVEL_OK)
-		health_add(h, l, "%s %lld%s (limit %lld)", what, (long long)v, unit,
+		health_add(h, l, code, object, "%s %lld%s (limit %lld)", what,
+		    (long long)v, unit,
 		    (long long)(l == LEVEL_CRIT ? lim->crit : lim->warn));
 }
 
@@ -60,13 +64,15 @@ eval_ata(const struct config *c, const struct disk *d, struct health *h)
 		a = &d->u.ata.attr[i];
 		if (a->failed == 2)
 			health_add(h, a->prefail ? LEVEL_CRIT : LEVEL_WARN,
+			    F_ATTR_FAILING, a->name,
 			    "%s failing now (value %u, threshold %u)",
 			    a->name, a->value, a->thresh);
 	}
 	/* Our thresholds on raw counters. */
 	for (i = 0; i < c->nata; i++) {
 		if ((a = smart_ata_attr(d, c->ata[i].id)) != NULL)
-			check_limit(h, &c->ata[i].lim, a->raw, a->name, "");
+			check_limit(h, F_ATTR_LIMIT, a->name, &c->ata[i].lim, a->raw,
+			    a->name, "");
 	}
 }
 
@@ -86,9 +92,11 @@ eval_nvme(const struct config *c, const struct disk *d, struct health *h)
 
 	for (i = 0; i < sizeof(bits) / sizeof(bits[0]); i++)
 		if (nv->critical_warning & (1u << i))
-			health_add(h, LEVEL_CRIT, "critical warning: %s", bits[i]);
-	check_limit(h, &c->nvme_used, nv->percentage_used, "wear", "%");
-	check_limit(h, &c->nvme_media_errors, nv->media_errors,
+			health_add(h, LEVEL_CRIT, F_NVME_WARNING, bits[i],
+			    "critical warning: %s", bits[i]);
+	check_limit(h, F_NVME_WEAR, "", &c->nvme_used, nv->percentage_used,
+	    "wear", "%");
+	check_limit(h, F_NVME_MEDIA, "", &c->nvme_media_errors, nv->media_errors,
 	    "media errors", "");
 }
 
@@ -114,7 +122,7 @@ eval_temp(const struct config *c, const struct disk *d, struct health *h)
 	if (d->temp == TEMP_UNKNOWN)
 		return;
 	lim = health_temp_limit(c, d);
-	check_limit(h, &lim, d->temp, "temperature", "C");
+	check_limit(h, F_TEMP, "", &lim, d->temp, "temperature", "C");
 }
 
 /*
@@ -139,15 +147,18 @@ eval_selftest(const struct config *c, const struct disk *d, struct health *h)
 	struct limit lim = { c->selftest_max_age, LIMIT_OFF };
 
 	if (t->valid && t->passed == 0) {
-		health_add(h, LEVEL_CRIT, "last self-test failed (%s)", t->type);
+		health_add(h, LEVEL_CRIT, F_SELFTEST_FAILED, "",
+		    "last self-test failed (%s)", t->type);
 		return;
 	}
 	if (c->selftest_max_age == LIMIT_OFF)
 		return;
 	if (!t->valid)
-		health_add(h, LEVEL_WARN, "no self-test in the log");
+		health_add(h, LEVEL_WARN, F_SELFTEST_OLD, "",
+		    "no self-test in the log");
 	else if (d->power_on_hours >= 0 && t->hours >= 0)
-		check_limit(h, &lim, health_selftest_age(d), "last self-test", " h ago");
+		check_limit(h, F_SELFTEST_OLD, "", &lim, health_selftest_age(d),
+		    "last self-test", " h ago");
 }
 
 void
@@ -157,14 +168,16 @@ health_eval(const struct config *c, const struct disk *d, struct health *h)
 	h->level = LEVEL_OK;
 
 	if (d->state == READ_ERROR) {
-		health_add(h, LEVEL_WARN, "cannot read SMART data: %s", d->error);
+		health_add(h, LEVEL_WARN, F_SMART_READ, "",
+		    "cannot read SMART data: %s", d->error);
 		return;
 	}
 	/* Standby disks have no new data; other protocols are not judged. */
 	if (d->state != READ_OK || d->proto == PROTO_OTHER)
 		return;
 	if (d->smart_passed == 0)
-		health_add(h, LEVEL_CRIT, "SMART overall health test FAILED");
+		health_add(h, LEVEL_CRIT, F_SMART_STATUS, "",
+		    "SMART overall health test FAILED");
 	if (d->proto == PROTO_ATA)
 		eval_ata(c, d, h);
 	else
@@ -194,13 +207,15 @@ eval_scrub(const struct config *c, const struct pool *p, time_t now,
 	if (strcmp(p->scan_state, "SCANNING") == 0)
 		return;		/* a scrub or resilver is running */
 	if (strcmp(p->scan_func, "SCRUB") == 0 && p->scan_errors > 0)
-		health_add(h, LEVEL_WARN, "last scrub found %lld errors",
+		health_add(h, LEVEL_WARN, F_SCRUB_ERRORS, "",
+		    "last scrub found %lld errors",
 		    (long long)p->scan_errors);
 	if (c->scrub_max_age == LIMIT_OFF)
 		return;
 	if (strcmp(p->scan_func, "SCRUB") != 0 ||
 	    strcmp(p->scan_state, "FINISHED") != 0 || end == 0) {
-		health_add(h, LEVEL_WARN, "no completed scrub on record%s",
+		health_add(h, LEVEL_WARN, F_SCRUB_OLD, "",
+		    "no completed scrub on record%s",
 		    strcmp(p->scan_func, "RESILVER") == 0 ?
 		    " (last scan was a resilver)" : "");
 		return;
@@ -208,8 +223,8 @@ eval_scrub(const struct config *c, const struct pool *p, time_t now,
 	if (now - end > c->scrub_max_age) {
 		localtime_r(&end, &tm);
 		strftime(day, sizeof(day), "%Y-%m-%d", &tm);
-		health_add(h, LEVEL_WARN, "last scrub on %s (limit %lld d)",
-		    day, (long long)(c->scrub_max_age / 86400));
+		health_add(h, LEVEL_WARN, F_SCRUB_OLD, "",
+		    "last scrub on %s (limit %lld d)", day, (long long)(c->scrub_max_age / 86400));
 	}
 }
 
@@ -225,7 +240,8 @@ health_pool(const struct config *c, const struct pool *p, time_t now,
 	h->level = LEVEL_OK;
 
 	if (strcmp(p->state, "ONLINE") != 0)
-		health_add(h, LEVEL_CRIT, "pool is %s", p->state);
+		health_add(h, LEVEL_CRIT, F_POOL_STATE, "", "pool is %s",
+		    p->state);
 	for (i = 0; i < p->nvdev; i++) {
 		v = &p->vdevs[i];
 		/* A mirror or raidz is DEGRADED because of a child, listed. */
@@ -234,20 +250,21 @@ health_pool(const struct config *c, const struct pool *p, time_t now,
 		if (!vdev_ok(v) && (leaf || strcmp(v->state, "DEGRADED") != 0))
 			health_add(h, v->section == SECTION_SPARES &&
 			    strcmp(v->state, "INUSE") == 0 ? LEVEL_WARN :
-			    LEVEL_CRIT, "%s is %s", v->name, v->state);
+			    LEVEL_CRIT, F_VDEV_STATE, v->name, "%s is %s", v->name,
+			    v->state);
 		if (v->read_errors + v->write_errors + v->checksum_errors > 0)
-			health_add(h, LEVEL_WARN, "%s: %lld read, %lld write, "
-			    "%lld checksum errors", v->name,
+			health_add(h, LEVEL_WARN, F_VDEV_ERRORS, v->name,
+			    "%s: %lld read, %lld write, %lld checksum errors", v->name,
 			    (long long)v->read_errors,
 			    (long long)v->write_errors,
 			    (long long)v->checksum_errors);
 	}
 	if (p->data_errors > 0)
-		health_add(h, LEVEL_CRIT, "%lld permanent errors in files "
-		    "(zpool status -v)", (long long)p->data_errors);
+		health_add(h, LEVEL_CRIT, F_DATA_ERRORS, "",
+		    "%lld permanent errors in files (zpool status -v)", (long long)p->data_errors);
 	if (p->size > 0)
-		check_limit(h, &c->pool_used, p->alloc * 100 / p->size, "used",
-		    "%");
+		check_limit(h, F_POOL_USED, "", &c->pool_used,
+		    p->alloc * 100 / p->size, "used", "%");
 	eval_scrub(c, p, now, h);
 }
 
@@ -258,9 +275,9 @@ health_memory(const struct config *c, const struct ecc *e, struct health *h)
 	h->level = LEVEL_OK;
 
 	if (e->uncorrected > 0)
-		health_add(h, LEVEL_CRIT, "uncorrected memory errors %lld since "
-		    "boot", (long long)e->uncorrected);
+		health_add(h, LEVEL_CRIT, F_ECC_UNCORRECTED, "",
+		    "uncorrected memory errors %lld since boot", (long long)e->uncorrected);
 	if (e->corrected > 0)
-		check_limit(h, &c->ecc_corrected, e->corrected,
+		check_limit(h, F_ECC_CORRECTED, "", &c->ecc_corrected, e->corrected,
 		    "corrected memory errors", " since boot");
 }

@@ -136,15 +136,16 @@ week_changes(struct set *set, size_t i, const struct base *b, time_t now)
 	if (d->proto == PROTO_NVME) {
 		if (days >= 1 && base_get(b, NVME_ID_MEDIA_ERRORS, &was, NULL) &&
 		    d->u.nvme.media_errors > was)
-			health_add(h, LEVEL_WARN, "media errors +%lld in %d days "
-			    "(now %lld)", (long long)(d->u.nvme.media_errors -
+			health_add(h, LEVEL_WARN, F_NVME_MEDIA_GROWS, "",
+			    "media errors +%lld in %d days (now %lld)", (long long)(d->u.nvme.media_errors -
 			    was), days, (long long)d->u.nvme.media_errors);
 		return 0;
 	}
 	for (k = 0; days >= 1 && k < NELEM(never_grow); k++)
 		if ((a = smart_ata_attr(d, (uint8_t)never_grow[k])) != NULL &&
 		    base_get(b, a->id, &was, NULL) && a->raw > was)
-			health_add(h, LEVEL_WARN, "%s +%lld in %d days (now %lld)",
+			health_add(h, LEVEL_WARN, F_ATTR_GROWS, a->name,
+			    "%s +%lld in %d days (now %lld)",
 			    a->name, (long long)(a->raw - was), days,
 			    (long long)a->raw);
 
@@ -153,8 +154,8 @@ week_changes(struct set *set, size_t i, const struct base *b, time_t now)
 	    NULL || a->raw <= 0)
 		return 0;
 	if (days >= 1 && base_get(b, 199, &was, NULL) && a->raw > was) {
-		health_add(h, LEVEL_WARN, "CRC errors +%lld in %d days: check "
-		    "the cable or backplane", (long long)(a->raw - was), days);
+		health_add(h, LEVEL_WARN, F_CRC_GROWS, "",
+		    "CRC errors +%lld in %d days: check the cable or backplane", (long long)(a->raw - was), days);
 		return 0;
 	}
 	return add_note(set, short_name(d), "%lld CRC errors%s: a cable or "
@@ -215,8 +216,8 @@ wear(struct set *set, size_t i, const struct base *b, time_t now)
 			left = (100 - used) / rate;
 			fmt_days(left > 0 ? left : 0, span, sizeof(span));
 			if (left < WEAR_SOON) {
-				health_add(&set->dh[i], LEVEL_WARN, "worn %d%%, "
-				    "100%% in about %s at this pace", used, span);
+				health_add(&set->dh[i], LEVEL_WARN, F_WEAR_SOON,
+				    "", "worn %d%%, 100%% in about %s at this pace", used, span);
 				return 0;
 			}
 			n += snprintf(text + n, sizeof(text) - n, ", 100%% in "
@@ -274,8 +275,8 @@ growth(struct set *set, struct db *db, size_t j, time_t now)
 	left = (100 - used) / perday;
 	fmt_days(left > 0 ? left : 0, span, sizeof(span));
 	if (left < FULL_SOON)
-		health_add(&set->ph[j], LEVEL_WARN, "full in about %s at the "
-		    "pace of the last %.0f days", span, days);
+		health_add(&set->ph[j], LEVEL_WARN, F_POOL_FULL_SOON, "",
+		    "full in about %s at the pace of the last %.0f days", span, days);
 	else
 		rc = add_note(set, p->name, "grows %.2f%% a day: full in about "
 		    "%s", perday, span);
@@ -335,8 +336,8 @@ pool_snapshots(const struct config *c, struct set *set, size_t j, time_t now)
 			newest = sn->newest;
 		held += sn->held;
 		if ((l = limit_level(sn->count, &c->snapshot_count)) != LEVEL_OK)
-			health_add(&set->ph[j], l, "%s: %d snapshots "
-			    "(limit %lld)", sn->dataset, sn->count,
+			health_add(&set->ph[j], l, F_SNAP_COUNT, sn->dataset,
+			    "%s: %d snapshots (limit %lld)", sn->dataset, sn->count,
 			    (long long)(l == LEVEL_CRIT ?
 			    c->snapshot_count.crit : c->snapshot_count.warn));
 	}
@@ -353,8 +354,8 @@ pool_snapshots(const struct config *c, struct set *set, size_t j, time_t now)
 		pct = p->alloc * 100 / p->size;
 		if (share >= SNAP_SHARE &&
 		    (l = limit_level(pct, &c->snapshot_space)) != LEVEL_OK)
-			health_add(&set->ph[j], l, "snapshots%s, %d%% of the "
-			    "used space: deleting old ones frees it", hold,
+			health_add(&set->ph[j], l, F_SNAP_SPACE, "",
+			    "snapshots%s, %d%% of the used space: deleting old ones frees it", hold,
 			    share);
 	}
 	return add_note(set, p->name, "snapshots of %d dataset%s%s: the oldest "
