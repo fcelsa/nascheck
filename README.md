@@ -30,7 +30,9 @@ distributions.
 It reads the SMART data of SATA (HDD and SSD) and NVMe disks through
 `smartctl`, and the state of ZFS pools through `zpool`. A daemon collects
 them, with temperatures, into a local database; a terminal interface,
-`status` and `check` report on it without root.
+`status` and `check` report on it without root. It can notify you when
+something changes, explains what each problem means, and runs scrubs and
+snapshots for you: the command is always shown, and asks first.
 
 ## Requirements
 
@@ -60,8 +62,8 @@ smartmontools (and ZFS for pools):
 
 ```sh
 sha256sum -c --ignore-missing SHA256SUMS
-tar -xzf nascheck-1.1.0-linux-x86_64.tar.gz
-cd nascheck-1.1.0-linux-x86_64
+tar -xzf nascheck-1.2.0-linux-x86_64.tar.gz
+cd nascheck-1.2.0-linux-x86_64
 sudo install -m 0755 nascheck /usr/local/sbin/
 sudo install -m 0644 nascheck.conf.sample /usr/local/etc/
 # Linux, systemd:
@@ -356,6 +358,7 @@ ada2     WARNING  last self-test 15088 h ago (limit 720)
 | `nascheck` | the terminal interface |
 | `nascheck daemon` | collect in the foreground (rc.d and systemd run it) |
 | `nascheck refresh` | ask the daemon to read all disks now |
+| `nascheck notify` | send a test notification |
 
 `TEST` is the number of power-on hours since the last SMART self-test.
 Disks in standby are not woken up (`smartctl -n standby`). Devices that are
@@ -441,7 +444,6 @@ the keywords and the defaults used when the file does not exist.
 5. ncurses interface with pages: disks and pools, system, packages — **done**
 6. Temperature graphs, sensors, the Health page with trends — **done**
 7. Static binaries for FreeBSD and Linux, released by GitHub Actions — **done**
-
 8. ECC memory errors: EDAC on Linux, machine checks on FreeBSD — **done**
 9. Version 1.2 ([design](docs/DESIGN-1.2.md)): notifications,
    commands, scrubs, snapshots, explanations of the problems — **done**

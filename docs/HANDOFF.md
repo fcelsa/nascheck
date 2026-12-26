@@ -1,4 +1,4 @@
-# Handoff, 2026-12-24
+# Handoff, 2026-12-26
 
 The work so far was done in a Claude chat session; it goes on in Claude
 Code. Rules and commands are in [CLAUDE.md](../CLAUDE.md). Update this
@@ -6,15 +6,18 @@ file when it no longer tells the truth, or delete it.
 
 ## State
 
-- 1.1.0 was released on 2026-12-24 (1.0.0 on 2026-11-08), with static
-  binaries for FreeBSD amd64 and Linux x86_64 and aarch64. No issues, no
-  known bugs.
-- 1.2 is under way, see [DESIGN-1.2.md](DESIGN-1.2.md): steps 1 to 5
-  (codes, notifications, commands and scrubs, snapshots, explanations) are
-  done; next, 6: the release.
+- 1.2.0 was released on 2026-12-26 (1.1.0 on 2026-12-24, 1.0.0 on
+  2026-11-08), with static binaries for FreeBSD amd64 and Linux x86_64
+  and aarch64. No issues, no known bugs.
+- It has all of [DESIGN-1.2.md](DESIGN-1.2.md): notifications, commands,
+  scrubs, snapshots, explanations.
 - Four pages: Disks, System, Packages, Health.
 
 ## Next
+
+Left for later by the design: 1.3, a page for the Samba shares and the
+snapshot policy of a dataset (`nascheck:snapshots`); 1.4, updates from the
+Packages page, vulnerabilities, a guide to replacing a disk. Then:
 
 1. ECC on real errors: the NAS (Xeon X3470) has none, so on FreeBSD only
    the decoding is tested, with records written by hand. AMD's codes are
