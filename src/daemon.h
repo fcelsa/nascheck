@@ -15,8 +15,9 @@ int	daemon_run(const struct config *cfg, const char *conf_path);
 
 /*
  * Ask the running daemon for something and wait until it is done:
- * "refresh" to read all disks and store the results, "notify" to send a
- * test notification. Returns 0, or -1 after reporting the problem.
+ * "refresh" to read all disks and store the results, "pools" for the pools
+ * only, "notify" to send a test notification. Returns 0, or -1 after
+ * reporting the problem.
  */
 int	daemon_request(const struct config *cfg, const char *what);
 

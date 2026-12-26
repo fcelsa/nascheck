@@ -32,6 +32,21 @@ struct vdev {
 	enum vdev_section	section;
 };
 
+/* The last scan of a pool: ZFS keeps only one, scrub or resilver. */
+struct scan {
+	char		 func[12];	/* SCRUB, RESILVER, "" if none */
+	char		 state[12];	/* SCANNING, FINISHED, CANCELED */
+	int64_t		 start, end;	/* unix time, 0 if unknown */
+	int64_t		 errors;
+	int64_t		 total;		/* bytes to read */
+	int64_t		 issued;	/* bytes read */
+	/* A pass begins with the scan, or with an import or reboot since. */
+	int64_t		 pass_start;
+	int64_t		 pass_issued;
+	int64_t		 paused_at;	/* unix time, 0 if it is not paused */
+	int64_t		 pause_spent;	/* seconds, in this pass */
+};
+
 struct pool {
 	char		 name[ZFS_NAME];
 	char		 state[12];
@@ -39,10 +54,7 @@ struct pool {
 	int64_t		 alloc;		/* bytes, raw: parity included */
 	int64_t		 size;		/* raw; alloc / size = used ratio */
 	int64_t		 usable;	/* size without parity */
-	char		 scan_func[12];	/* SCRUB, RESILVER, "" if none */
-	char		 scan_state[12];	/* SCANNING, FINISHED, CANCELED */
-	int64_t		 scan_end;	/* unix time, 0 if unknown */
-	int64_t		 scan_errors;
+	struct scan	 scan;
 	struct vdev	*vdevs;		/* depth-first, as zpool prints them */
 	size_t		 nvdev;
 };
@@ -58,6 +70,12 @@ struct zfs {
  * Returns 0, or -1 with errno set (EPROTO: zpool too old for -j).
  */
 int	zfs_read(struct buf *b, struct zfs *z);
+
+/*
+ * Read again how the scans of the pools in z are going, and nothing else.
+ * Any user can; a failure leaves z as it is.
+ */
+void	zfs_update_scans(struct buf *b, struct zfs *z);
 
 /* Parse a stored `zpool status -j` report. Returns 0 or -1 (EPROTO). */
 int	zfs_parse(const char *json, size_t len, struct zfs *z);

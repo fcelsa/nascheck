@@ -1,0 +1,41 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health  CRITICAL · 12 disks · 4 pools · 4 with findings   live read
+┌─ Devices ──────────────────────┐┌─ zroot ──────────────────────────────────────────────────────────────────────── OK ┐
+│ DISKS                     °C   ││ ONLINE · 117G usable (117G raw) · 18% used                                         │
+│ ● ada0   HDD   500G        32  ││                                                                                    │
+│ ● ada1   HDD   500G        30  ││ No problems                                                                        │
+│ ● ada2   HDD   500G        29  ││                                                                                    │
+│ ● ada3   HDD   500G        32  ││ SCRUB     s start                                                                  │
+│ ● ada4   HDD   500G        32  ││ last      2026-11-07, 0 errors, took 1 min                                         │
+│ ● ada5   HDD   500G        32  ││ next      about 2026-11-22, periodic(8) every 14 days                              │
+│ ● ada6   HDD   1.0T        24  ││                                                                                    │
+│ ● ada7   HDD   1.0T        27  ││ LAYOUT                                                                             │
+│ ● ada8   SSD   120G        26  ││ ada8p3        single disk, no redundancy: damage is found, not repaired            │
+│ ● ada9   HDD   6.0T        21  ││                                                                                    │
+│ ● ada10  HDD   1.0T        23  ││ VDEV                             STATE    READ WRITE CKSUM DEVICE       DISK       │
+│ ● ada11  HDD   1.0T        23  ││ ada8p3                           ONLINE      0     0     0  /dev/ada8p3  ada8 WARN │
+│                       ┌─ Start a scrub ──────────────────────────────────────────────────────┐                       │
+│ ZFS POOLS             │                                                                      │                       │
+│ ● datastore   2.9T ···│ Reads all the data of zroot and repairs what is damaged, where there │ NEWEST  MOUNTPOINT    │
+│ ● openasrz    2.0T ■■·│ is redundancy. The pool stays usable, but slower. The last one took  │      -  /zroot        │
+│ ● wdpu6       6.0T ···│ 1 min. It can be paused or stopped at any time.                      │      -  none          │
+│▶● zroot       117G ■··│                                                                      │      -  /             │
+│                       │   $ tests/fake-sudo zpool scrub zroot                                │      -  /             │
+│                       │                                                                      │      -  /             │
+│                       │ c copy    Esc close                                                  │      -  /             │
+│                       └──────────────────────────────────────────────────────────────────────┘      -  /             │
+│                                ││     15.1-RELEASE-p5_2026-10-17_135046     8.2K     11G     -      -  /             │
+└────────────────────────────────┘└─────────────────────────────────────────────────────────────────────── ▼ PgDn ─────┘
+┌─ Used space zroot · 24h ──────────────────────────────────────────────────────────────────────────── 1h [24h] 7d 30d ┐
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  History is kept by the daemon, which is not running.                                                                │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ arrows select  PgUp/PgDn scroll  t period  r refresh                                           F1-F4/Tab pages  q quit
+exit 0

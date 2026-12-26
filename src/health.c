@@ -202,21 +202,21 @@ eval_scrub(const struct config *c, const struct pool *p, time_t now,
 {
 	char day[16];
 	struct tm tm;
-	time_t end = (time_t)p->scan_end;
+	time_t end = (time_t)p->scan.end;
 
-	if (strcmp(p->scan_state, "SCANNING") == 0)
+	if (strcmp(p->scan.state, "SCANNING") == 0)
 		return;		/* a scrub or resilver is running */
-	if (strcmp(p->scan_func, "SCRUB") == 0 && p->scan_errors > 0)
+	if (strcmp(p->scan.func, "SCRUB") == 0 && p->scan.errors > 0)
 		health_add(h, LEVEL_WARN, F_SCRUB_ERRORS, "",
 		    "last scrub found %lld errors",
-		    (long long)p->scan_errors);
+		    (long long)p->scan.errors);
 	if (c->scrub_max_age == LIMIT_OFF)
 		return;
-	if (strcmp(p->scan_func, "SCRUB") != 0 ||
-	    strcmp(p->scan_state, "FINISHED") != 0 || end == 0) {
+	if (strcmp(p->scan.func, "SCRUB") != 0 ||
+	    strcmp(p->scan.state, "FINISHED") != 0 || end == 0) {
 		health_add(h, LEVEL_WARN, F_SCRUB_OLD, "",
 		    "no completed scrub on record%s",
-		    strcmp(p->scan_func, "RESILVER") == 0 ?
+		    strcmp(p->scan.func, "RESILVER") == 0 ?
 		    " (last scan was a resilver)" : "");
 		return;
 	}

@@ -162,15 +162,16 @@ LC_ALL=C.UTF-8
 LINES=24
 COLUMNS=80
 NASCHECK_TUI_SNAPSHOT=jjjj
-export TERM LC_ALL LINES COLUMNS NASCHECK_TUI_SNAPSHOT
+NASCHECK_NOW=1794182400	# 2026-11-09
+export TERM LC_ALL LINES COLUMNS NASCHECK_TUI_SNAPSHOT NASCHECK_NOW
 check tui-small -l -c tests/conf/base.conf
 NASCHECK_TUI_SNAPSHOT=jjjj@n@n LINES=50 COLUMNS=120 \
     check tui-snapshots -l -c tests/conf/base.conf
 LC_ALL=C check tui-ascii -l -c tests/conf/base.conf
-# like NAME PATTERN: the screen matches the pattern (it depends on the
+# like NAME PATTERN [CONF]: the screen matches the pattern (it depends on the
 # host, so only a part of it is checked).
 like() {
-	if "$prog" -l -c tests/conf/base.conf | grep -q "$2"; then
+	if "$prog" -l -c "${3:-tests/conf/base.conf}" | grep -q "$2"; then
 		echo "ok   $1"
 	else
 		echo "FAIL $1"
@@ -229,6 +230,7 @@ NASCHECK_ROOT=$r/freebsd
 # ZFS): self-tests long ago or never, pools never scrubbed, a resilver.
 NASCHECK_FIXTURES=$dir/fixtures/openas-first
 export NASCHECK_FIXTURES
+unset NASCHECK_NOW
 check openas-first-status -c tests/conf/base.conf status
 check openas-first-check -c tests/conf/base.conf check
 
@@ -245,8 +247,42 @@ NASCHECK_TUI_SNAPSHOT=jj
 check openas-tui-disk -l -c tests/conf/base.conf
 NASCHECK_TUI_SNAPSHOT=Gkkt
 check openas-tui-pool -l -c tests/conf/base.conf
-NASCHECK_TUI_SNAPSHOT=G@n
+NASCHECK_TUI_SNAPSHOT=G@n@n
 check openas-tui-datasets -l -c tests/conf/base.conf
+# Who scrubs the last pool: periodic(8), cron on Debian, a systemd timer.
+NASCHECK_TUI_SNAPSHOT=G
+for distro in freebsd:periodic debian:cron arch:timer alpine:none; do
+	NASCHECK_ROOT=$dir/roots/${distro%:*}
+	like "schedule-${distro%:*}" "next      $(case $distro in
+	    freebsd*) echo 'about 2026-11-22, periodic(8) every 14 days' ;;
+	    debian*) echo '2026-12-13, cron, second Sunday of the month' ;;
+	    arch*) echo '2026-12-01, systemd timer, monthly' ;;
+	    *) echo 'no schedule found' ;;
+	esac)"
+done
+NASCHECK_ROOT=$dir/roots/freebsd
+# Commands: a stand-in for sudo tells what it was asked to run. The last
+# pool of the first fixtures has a scrub running for an hour.
+NASCHECK_PRIVILEGE=tests/fake-sudo
+export NASCHECK_PRIVILEGE
+NASCHECK_TUI_SNAPSHOT=Gs@r
+check action-start -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=Gs
+check action-off -l -c tests/conf/actions-off.conf
+NASCHECK_TUI_SNAPSHOT=Gs@r
+like action-off-enter 'c copy    Esc close' tests/conf/actions-off.conf
+NASCHECK_PRIVILEGE=su NASCHECK_TUI_SNAPSHOT=Gs
+like action-su "su - root -c 'zpool scrub zroot'"
+NASCHECK_PRIVILEGE=tests/fake-sudo NASCHECK_NOW=1794093600
+NASCHECK_FIXTURES=$dir/fixtures NASCHECK_TUI_SNAPSHOT=Gx
+check action-stop -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=Gp@r
+check action-pause -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=Gp@e
+LINES=24 COLUMNS=80 check action-cancel -l -c tests/conf/base.conf
+unset NASCHECK_PRIVILEGE
+NASCHECK_FIXTURES=$dir/fixtures/openas NASCHECK_NOW=1794182400
+
 # A demo hides the host, its address and the vdev labels.
 NASCHECK_DEMO=1 NASCHECK_TUI_SNAPSHOT=Gkk
 export NASCHECK_DEMO

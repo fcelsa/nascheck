@@ -99,7 +99,8 @@ local address and vdev labels (which may hold serial numbers).
   changed over the last 30 days; for a pool its usable and raw size, what
   its layout survives, the vdev tree with the `/dev` node and health of
   each disk, and its datasets with the number of snapshots and the age of
-  the newest); below, a graph of the temperature of the
+  the newest; the last scrub, or the one running with the time left, and
+  when the next is due); below, a graph of the temperature of the
   selected disk, or of the space used by the selected pool.
 - **System** (page 2): the machine at a glance, in the style of fastfetch:
   network address, terminal, OS, hardware, memory and its ECC errors,
@@ -127,6 +128,7 @@ local address and vdev labels (which may hold serial numbers).
 | arrows, `j` `k`, `g` `G` | select |
 | PgUp, PgDn | scroll the details (page 1) or the list (page 3) |
 | `t`, `T` | graph period: 1h, 24h, 7d, 30d (page 1) |
+| `s`, `p`, `x` | start or resume, pause, stop a scrub (page 1, on a pool) |
 | `r` | page 1: ask the daemon to read disks and pools now; page 2: read the system and sensors again |
 | `F5` | sort by name, size or date (page 3) |
 | Esc, ^U | clear the search (page 3) |
@@ -150,6 +152,36 @@ most terminals send it.
 The first package manager found is read, then flatpak and snap. Other
 installers (pip, npm, Homebrew, Nix, AppImage, `make install`) keep no
 common record and are not listed.
+
+### Commands
+
+Nothing runs behind your back. A key that changes something, such as `s`
+for a scrub, opens a window that says what will happen and shows the exact
+command; `c` copies it, Enter runs it, Esc forgets it:
+
+```
+┌─ Start a scrub ──────────────────────────────────────────────────────┐
+│                                                                      │
+│ Reads all the data of tank and repairs what is damaged, where there  │
+│ is redundancy. The pool stays usable, but slower. The last one took  │
+│ 27 min. It can be paused or stopped at any time.                     │
+│                                                                      │
+│   $ sudo zpool scrub tank                                            │
+│                                                                      │
+│ Enter run    c copy    Esc cancel                                    │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+The command runs in the terminal, where you see its output and `sudo` can
+ask for your password, with your own rights: never through the daemon. It
+is recorded in syslog. `sudo`, `doas` or `su` is used, the first installed
+or the one named by `privilege` in `nascheck.conf`; `actions off` only
+shows the commands.
+
+The date of the next scrub comes from `periodic.conf` on FreeBSD, and on
+Linux from the cron job of Debian, Ubuntu and Proxmox or the
+`zfs-scrub-weekly@` and `zfs-scrub-monthly@` timers of OpenZFS. Other
+ways, such as root's crontab, are not seen.
 
 Graphs use Braille characters in a UTF-8 terminal and plain characters
 elsewhere (the FreeBSD console without X); 256 colors when the terminal
@@ -355,8 +387,9 @@ the keywords and the defaults used when the file does not exist.
 7. Static binaries for FreeBSD and Linux, released by GitHub Actions — **done**
 
 8. ECC memory errors: EDAC on Linux, machine checks on FreeBSD — **done**
-9. Version 1.2 ([design](docs/DESIGN-1.2.md)): notifications — **done**;
-   scrubs, snapshots and explanations of the problems — to do
+9. Version 1.2 ([design](docs/DESIGN-1.2.md)): notifications,
+   commands and scrubs — **done**; snapshots and explanations of the
+   problems — to do
 
 Releasing: set `VERSION` in the Makefile, add its section to
 [CHANGELOG.md](CHANGELOG.md), commit, then push a tag `vVERSION`; the

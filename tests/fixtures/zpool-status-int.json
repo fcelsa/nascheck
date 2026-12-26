@@ -179,7 +179,14 @@
         "state": "SCANNING",
         "start_time": 1794090000,
         "end_time": 0,
-        "errors": 0
+        "to_examine": 480000000000,
+        "skipped": 0,
+        "errors": 0,
+        "pass_start": 1794090000,
+        "scrub_pause": 0,
+        "scrub_spent_paused": 0,
+        "issued_bytes_per_scan": 307200000000,
+        "issued": 307200000000
       },
       "error_count": 2
     }

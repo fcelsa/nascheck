@@ -6,6 +6,11 @@
   when a problem appears, becomes critical or is over, and once a week
   while it stays critical. Samples for Pushover, ntfy and mail;
   `nascheck notify` sends a test.
+- Scrubs: a pool shows the last one, or the progress and the time left of
+  the one running, and when the next is due. `s`, `p` and `x` start or
+  resume, pause and stop it: the command is shown, and runs in the
+  terminal through sudo, doas or su only after Enter. `actions off` only
+  shows commands, `privilege` chooses how to become root.
 
 ## 1.1.0 — 2026-12-24
 

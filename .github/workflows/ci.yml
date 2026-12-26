@@ -119,6 +119,13 @@ jobs:
                 NASCHECK_TUI_SNAPSHOT=G nascheck
             env TERM=xterm-256color LC_ALL=C.UTF-8 LINES=40 COLUMNS=120 \
                 NASCHECK_TUI_SNAPSHOT=@4 nascheck
+            # A real scrub, started from the interface: "env" stands for sudo.
+            env TERM=xterm-256color LC_ALL=C.UTF-8 LINES=40 COLUMNS=120 \
+                NASCHECK_PRIVILEGE=env NASCHECK_TUI_SNAPSHOT=Gs@r nascheck |
+                tee /tmp/scrub
+            grep -q 'Done (exit 0)' /tmp/scrub
+            zpool history citank | grep -q 'zpool scrub citank$'
+            zpool status citank | grep 'scan: scrub'
             zpool destroy citank
             service nascheck reload
             service nascheck stop

@@ -34,6 +34,7 @@ static const struct config defaults = {
 	.notify_command = "",
 	.notify_user = "nobody",
 	.notify_repeat = 7 * DAY,
+	.actions = 1,
 	.temp_hdd = { 45, 55 },
 	.temp_ssd = { 60, 70 },
 	.temp_nvme = { LIMIT_AUTO, LIMIT_AUTO },
@@ -243,6 +244,22 @@ parse_line(struct config *c, char *line, int *ata_replaced, const char **key)
 		    sizeof(c->notify_user));
 	if (strcmp(tok[0], "notify_repeat") == 0)
 		return parse_age(tok, n, &c->notify_repeat);
+	if (strcmp(tok[0], "actions") == 0) {
+		if (n != 2 || (strcmp(tok[1], "on") != 0 &&
+		    strcmp(tok[1], "off") != 0))
+			return "expected \"on\" or \"off\"";
+		c->actions = strcmp(tok[1], "on") == 0;
+		return NULL;
+	}
+	if (strcmp(tok[0], "privilege") == 0) {
+		if (n != 2 || (strcmp(tok[1], "auto") != 0 &&
+		    strcmp(tok[1], "sudo") != 0 && strcmp(tok[1], "doas") != 0 &&
+		    strcmp(tok[1], "su") != 0))
+			return "expected \"auto\", \"sudo\", \"doas\" or \"su\"";
+		snprintf(c->privilege, sizeof(c->privilege), "%s",
+		    strcmp(tok[1], "auto") == 0 ? "" : tok[1]);
+		return NULL;
+	}
 	for (i = 0; i < sizeof(durations) / sizeof(durations[0]); i++) {
 		if (strcmp(tok[0], durations[i].key) != 0)
 			continue;

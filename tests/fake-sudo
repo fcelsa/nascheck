@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in for sudo: tells what it was asked to run, and runs nothing.
+echo "asked to run:$(printf ' [%s]' "$@")"

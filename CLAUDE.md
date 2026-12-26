@@ -65,11 +65,12 @@ environment variables:
 | `NASCHECK_ROOT` | fake `/`: package databases, sensors, EDAC, `mca-records`, `bin/` |
 | `NASCHECK_NOW` | time (epoch) at which reports are judged |
 | `NASCHECK_TUI_SNAPSHOT` | keys to press; prints the last screen, exits |
+| `NASCHECK_PRIVILEGE` | stands for sudo; without it a snapshot runs no command |
 | `NASCHECK_DEMO` | hides user, host, address, vdev labels |
 
 Snapshot keys are literal characters, and `@1`..`@9` F1..F9, `@a1`..`@a9`
 Alt+digit, `@t` Tab, `@d` `@u` down and up, `@n` `@p` page down and up,
-`@b` backspace, `@e` Esc. Set TERM, LC_ALL, LINES and COLUMNS too:
+`@b` backspace, `@e` Esc, `@r` Enter. Set TERM, LC_ALL, LINES and COLUMNS too:
 
     TERM=xterm-256color LC_ALL=C.UTF-8 LINES=40 COLUMNS=120 \
         NASCHECK_TUI_SNAPSHOT=@4 nascheck
@@ -92,12 +93,17 @@ Alt+digit, `@t` Tab, `@d` `@u` down and up, `@n` `@p` page down and up,
 | `notify.c` | what was told, and the program that tells it |
 | `health.c`, `trend.c` | rules on the present; rules on the history |
 | `tui.c`, `page_*.c` | the interface; one module per page |
+| `action.c` | commands that change something: dialog, run, record |
+| `scrub.c` | progress, schedule and commands of the scrubs |
 | `sysinfo.c`, `sensors.c`, `pkgs.c` | machine, temperatures, packages |
 | `ecc.c` | memory errors: EDAC, FreeBSD machine checks |
 
 Decisions to keep:
 
 - Only the daemon runs as root. Commands are run without a shell.
+- The daemon never changes the system: its socket is open to a group.
+  What does goes through `action_open()`: shown, confirmed, run as the
+  user through sudo, doas or su.
 - Sleeping disks are not woken (`-n standby`); smartctl then exits with
   bit 1 set, which is not an error.
 - Pool sizes are usable space (`def_space`), not raw with parity.

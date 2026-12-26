@@ -4,6 +4,7 @@
 
 #include <time.h>
 
+#include "action.h"
 #include "config.h"
 #include "data.h"
 #include "db.h"
@@ -27,6 +28,8 @@ struct page {
 	void		(*reread)(struct tui *t);	/* "r", or NULL */
 	int		text_input;	/* printable keys go to the page */
 	void		(*fini)(struct tui *t);	/* free its state, or NULL */
+	int		(*tick)(struct tui *t);	/* every few idle seconds, or
+						   NULL; 1 to draw again */
 };
 
 /* Alt+1..Alt+9 (Esc then the digit), past the keys curses knows. */
@@ -34,6 +37,9 @@ struct page {
 
 /* Read the disks again: through the daemon, or directly. */
 void	tui_refresh_disks(struct tui *t);
+
+/* Something was done to the pools: have them read again. */
+void	tui_refresh_pools(struct tui *t);
 
 /* Color pairs. */
 enum {
@@ -59,6 +65,8 @@ struct tui {
 	char			 msg[96];	/* footer message */
 	int			 page;
 	int			 snapshot;	/* testing: no clock */
+	int			 err_fd;	/* the real stderr, or -1 */
+	struct action		 act;		/* the dialog, if open */
 
 	/* Disks page. */
 	size_t			 sel;		/* disks first, then pools */
@@ -103,6 +111,8 @@ void	tui_box(struct tui *t, int y, int x, int h, int w, const char *title,
 /* Text clipped to w columns; returns the columns written. */
 int	tui_text(struct tui *t, int y, int x, int w, int attr,
 	    const char *fmt, ...);
+/* Bytes of text that fit in w columns, cut at a space. ASCII only. */
+size_t	tui_break(const char *text, int w);
 int	tui_level_attr(enum level l);
 /*
  * Area graph of s between t0 and t1, values lo..hi, colored from cold to

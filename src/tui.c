@@ -89,6 +89,18 @@ tui_text(struct tui *t, int y, int x, int w, int attr, const char *fmt, ...)
 	return cols;
 }
 
+size_t
+tui_break(const char *text, int w)
+{
+	size_t len = strlen(text), max = w > 0 ? (size_t)w : 1;
+
+	if (len <= max)
+		return len;
+	for (len = max; len > 0 && text[len] != ' '; len--)
+		;
+	return len > 0 ? len : max;
+}
+
 /* A run of n copies of a one-column symbol. */
 static void
 rule(int y, int x, int n, const char *s, int attr)
@@ -358,6 +370,8 @@ draw(struct tui *t)
 		header(t);
 		pages[t->page]->draw(t, 1, 0, LINES - 2, COLS);
 		footer(t);
+		if (t->act.title != NULL)
+			action_draw(t);
 	}
 	refresh();
 }
@@ -366,11 +380,13 @@ draw(struct tui *t)
 static void
 load(struct tui *t)
 {
-	int i;
+	int i, rc;
 
 	set_free(&t->set);
-	if (get_set(t->cfg, t->b, NULL, 0, t->live, &t->set) != 0 ||
-	    evaluate(t->cfg, &t->set, report_time()) != 0)
+	rc = get_set(t->cfg, t->b, NULL, 0, t->live, &t->set);
+	if (rc == 0 && t->set.from_db)	/* the daemon's are minutes old */
+		zfs_update_scans(t->b, &t->set.zfs);
+	if (rc != 0 || evaluate(t->cfg, &t->set, report_time()) != 0)
 		snprintf(t->msg, sizeof(t->msg), "%s", t->set.problem != NULL ?
 		    t->set.problem : "no data available");
 	for (i = 0; i < NPAGES; i++)
@@ -408,6 +424,14 @@ tui_refresh_disks(struct tui *t)
 	load(t);
 }
 
+void
+tui_refresh_pools(struct tui *t)
+{
+	if (t->set.from_db)
+		daemon_request(t->cfg, "pools");
+	load(t);
+}
+
 /*
  * A key for the interface itself; 0 if it is the page's. Pages: F1..F4,
  * Alt+1..Alt+4, Tab and Shift-Tab. Letters stay free on a page that takes
@@ -438,8 +462,21 @@ global_key(struct tui *t, int ch)
 static int
 quit_key(const struct tui *t, int ch)
 {
+	if (t->act.title != NULL)
+		return 0;	/* it closes the dialog */
 	return ch == KEY_F(10) || (!pages[t->page]->text_input &&
 	    (ch == 'q' || ch == 'Q'));
+}
+
+/* A key, wherever it goes; 1 if something may have changed. */
+static int
+handle_key(struct tui *t, int ch)
+{
+	if (t->act.title != NULL) {
+		action_key(t, ch);
+		return 1;
+	}
+	return global_key(t, ch) || pages[t->page]->key(t, ch);
 }
 
 /* Esc followed at once by a digit is Alt+digit; Esc alone stays Esc. */
@@ -463,7 +500,7 @@ read_key(void)
 /*
  * Testing: keys as text. "@" escapes the others: @1..@9 F1..F9, @a1..@a9
  * Alt+1..Alt+9, @t Tab, @d @u down and up, @n @p page down and up,
- * @b backspace, @e Esc.
+ * @b backspace, @e Esc, @r Enter.
  */
 static int
 snapshot_key(const char **keys)
@@ -494,6 +531,8 @@ snapshot_key(const char **keys)
 		return KEY_BACKSPACE;
 	case 'e':
 		return 27;
+	case 'r':
+		return '\n';
 	}
 	return ch;
 }
@@ -551,8 +590,7 @@ snapshot(struct tui *t, const char *keys)
 	draw(t);
 	while (*keys != '\0') {
 		ch = snapshot_key(&keys);
-		if (!global_key(t, ch))
-			pages[t->page]->key(t, ch);
+		handle_key(t, ch);
 		draw(t);
 	}
 	dump_screen();
@@ -569,12 +607,13 @@ tui_run(const struct config *cfg, int live)
 	const char *keys = getenv("NASCHECK_TUI_SNAPSHOT");
 	struct buf b = { 0 };
 	time_t stamp, now, minute = 0, watched = 0;
-	int ch, dirty = 1, rc = 0, saved_err = -1, null, i;
+	int ch, dirty = 1, rc = 0, null, i;
 
 	memset(&t, 0, sizeof(t));
 	t.cfg = cfg;
 	t.b = &b;
 	t.live = live;
+	t.err_fd = -1;
 	t.period = 1;		/* 24h */
 	setlocale(LC_ALL, "");
 #if defined(NASCHECK_STATIC) && defined(__linux__)
@@ -603,7 +642,7 @@ tui_run(const struct config *cfg, int live)
 	}
 	/* Messages on stderr would scribble over the screen. */
 	if ((null = open("/dev/null", O_WRONLY)) != -1) {
-		saved_err = dup(STDERR_FILENO);
+		t.err_fd = fcntl(STDERR_FILENO, F_DUPFD_CLOEXEC, 3);
 		dup2(null, STDERR_FILENO);
 		close(null);
 	}
@@ -635,6 +674,9 @@ tui_run(const struct config *cfg, int live)
 					stamp = db_stamp(cfg);
 					load(&t);
 					dirty = 1;
+				} else if (pages[t.page]->tick != NULL &&
+				    pages[t.page]->tick(&t)) {
+					dirty = 1;
 				}
 			}
 			continue;
@@ -642,13 +684,13 @@ tui_run(const struct config *cfg, int live)
 		if (quit_key(&t, ch))
 			break;
 		t.msg[0] = '\0';
-		if (global_key(&t, ch) || pages[t.page]->key(&t, ch))
+		if (handle_key(&t, ch))
 			dirty = 1;
 	}
 	endwin();
-	if (saved_err != -1) {
-		dup2(saved_err, STDERR_FILENO);
-		close(saved_err);
+	if (t.err_fd != -1) {
+		dup2(t.err_fd, STDERR_FILENO);
+		close(t.err_fd);
 	}
 out:
 	for (i = 0; i < NPAGES; i++)

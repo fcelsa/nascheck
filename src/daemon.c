@@ -413,9 +413,22 @@ fail:
 	db_rollback(&dm->db);
 }
 
+/* Read the pools only: something was just done to them. */
+static void
+refresh_pools(struct daemon *dm)
+{
+	time_t wall = time(NULL);
+
+	if (db_begin(&dm->db) == -1 || collect_pools(dm, 0, wall) == -1 ||
+	    db_heartbeat(&dm->db, wall) == -1 || db_commit(&dm->db) == -1) {
+		syslog(LOG_ERR, "database: %s", db_error(&dm->db));
+		db_rollback(&dm->db);
+	}
+}
+
 /*
- * Answer one request on the socket: "refresh" reads all disks now, "notify"
- * sends a test notification.
+ * Answer one request on the socket: "refresh" reads all disks now, "pools"
+ * the pools, "notify" sends a test notification.
  */
 static void
 serve_client(struct daemon *dm)
@@ -436,6 +449,9 @@ serve_client(struct daemon *dm)
 	req[n] = '\0';
 	if (strcmp(req, "refresh\n") == 0) {
 		collect(dm, 1);
+		n = write(fd, ok, sizeof(ok) - 1);
+	} else if (strcmp(req, "pools\n") == 0) {
+		refresh_pools(dm);
 		n = write(fd, ok, sizeof(ok) - 1);
 	} else if (strcmp(req, "notify\n") == 0) {
 		if (notify_test(&dm->cfg, &dm->db, err, sizeof(err)) == 0)

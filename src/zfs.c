@@ -87,12 +87,22 @@ parse_pool(yyjson_val *pv, struct pool *p)
 	json_str(pv, "/name", p->name, sizeof(p->name));
 	json_str(pv, "/state", p->state, sizeof(p->state));
 	p->data_errors = json_int(pv, "/error_count", 0);
-	json_str(pv, "/scan_stats/function", p->scan_func,
-	    sizeof(p->scan_func));
-	json_str(pv, "/scan_stats/state", p->scan_state,
-	    sizeof(p->scan_state));
-	p->scan_end = json_int(pv, "/scan_stats/end_time", 0);
-	p->scan_errors = json_int(pv, "/scan_stats/errors", 0);
+	json_str(pv, "/scan_stats/function", p->scan.func,
+	    sizeof(p->scan.func));
+	json_str(pv, "/scan_stats/state", p->scan.state,
+	    sizeof(p->scan.state));
+	p->scan.end = json_int(pv, "/scan_stats/end_time", 0);
+	p->scan.errors = json_int(pv, "/scan_stats/errors", 0);
+	p->scan.start = json_int(pv, "/scan_stats/start_time", 0);
+	p->scan.total = json_int(pv, "/scan_stats/to_examine", 0) -
+	    json_int(pv, "/scan_stats/skipped", 0);
+	p->scan.issued = json_int(pv, "/scan_stats/issued", 0);
+	p->scan.pass_start = json_int(pv, "/scan_stats/pass_start", 0);
+	p->scan.pass_issued = json_int(pv, "/scan_stats/issued_bytes_per_scan",
+	    0);
+	p->scan.paused_at = json_int(pv, "/scan_stats/scrub_pause", 0);
+	p->scan.pause_spent = json_int(pv, "/scan_stats/scrub_spent_paused",
+	    0);
 
 	/* "vdevs" holds the root vdev, named after the pool. */
 	root = yyjson_obj_get(yyjson_obj_get(pv, "vdevs"), p->name);
@@ -171,6 +181,21 @@ zfs_read(struct buf *b, struct zfs *z)
 		return 0;
 	errno = EPROTO;
 	return -1;
+}
+
+void
+zfs_update_scans(struct buf *b, struct zfs *z)
+{
+	struct zfs now;
+	size_t i, j;
+
+	if (zfs_read(b, &now) == -1)
+		return;
+	for (i = 0; i < z->n; i++)
+		for (j = 0; j < now.n; j++)
+			if (strcmp(z->pools[i].name, now.pools[j].name) == 0)
+				z->pools[i].scan = now.pools[j].scan;
+	zfs_free(&now);
 }
 
 /*

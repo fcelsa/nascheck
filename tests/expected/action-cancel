@@ -1,0 +1,25 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health  CRITICAL  live read
+┌─ Devices ──────────────────┐┌─ backup ───────────────────────────── CRITICAL ┐
+│ DISKS                 °C   ││ DEGRADED · 3.0T usable (3.0T raw) · 16% used   │
+│ ● ada0   HDD   4.0T    41  ││                                                │
+│ ● ada1   SSD   1.0T    33  ││ FINDINGS                                       │
+│ ● ada2   -        -     -  ││ ✖ pool is DEGRADED                             │
+│ ● nvme0  NVMe  1.0T    47  ││ ✖ da2 is OFFLINE                               │
+│                            ││ ▲ da3: 2 read, 0 write, 0 checksum errors      │
+│ ZFS POOLS           used   ││ ✖ 2 permanent errors in files (zpool status -v │
+│ ● tank        4.0T ■■■ 85% ││                                                │
+│▶● backup      3.0T ■·· 16% ││ SCRUB     p pause  x stop                      │
+│                            ││ scrub     ■■■■■■■·····  64%  33 min left       │
+│                            ││                                                │
+│                            ││ LAYOUT                                         │
+│                            ││ raidz1-0      3 disks, 1 parity: survives 1    │
+│                            ││               failure, 2/3 of raw space usable │
+│                            ││                                                │
+│                            ││ VDEV           STATE    DEVICE       DISK      │
+│                            ││ raidz1-0       DEGRADED                        │
+│                            ││   da1          ONLINE                          │
+│                            ││   da2          OFFLINE                         │
+│                            ││   da3          ONLINE                          │
+└────────────────────────────┘└─────────────────────────────────── ▼ PgDn ─────┘
+ arrows select  PgUp/PgDn scroll  t period  r refresh   F1-F4/Tab pages  q quit
+exit 0

@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "health.h"
+#include "scrub.h"
 #include "trend.h"
 #include "tui.h"
 #include "wcurses.h"
@@ -245,13 +246,7 @@ vwrap(struct tui *t, struct view *v, int r, int indent, int attr,
 	int w = v->w - indent, len;
 
 	while (*text != '\0') {
-		len = (int)strlen(text);
-		if (len > w) {
-			for (len = w; len > 0 && text[len] != ' '; len--)
-				;
-			if (len == 0)
-				len = w;
-		}
+		len = (int)tui_break(text, w);
 		if (r >= 0)
 			tui_text(t, r, v->x + indent, w, attr, "%.*s", len, text);
 		for (text += len; *text == ' '; text++)
@@ -582,33 +577,87 @@ draw_datasets(struct tui *t, struct view *v)
 	}
 }
 
+/* The last scan or the one under way, who schedules them, the keys. */
+static void
+draw_scrub(struct tui *t, struct view *v, const struct pool *p)
+{
+	const struct symbols *sy = t->sym;
+	const struct scan *s = &p->scan;
+	const char *name = scan_is(s, "RESILVER") ? "resilver" : "scrub";
+	time_t now = report_time(), end = (time_t)s->end;
+	char line[160], day[16] = "", took[32], done[16], total[16], bar[128];
+	int r, c, i, pct, cells = v->w >= 80 ? 28 : 12;
+	int64_t left;
+	struct tm tm;
+
+	if ((r = vrow(v)) >= 0) {
+		c = tui_text(t, r, v->x, v->w, COLOR_PAIR(C_TITLE) | A_BOLD,
+		    "SCRUB");
+		tui_text(t, r, v->x + c + 5, v->w - c - 5, COLOR_PAIR(C_ACCENT),
+		    "%s", scrub_keys(s));
+	}
+	if (scan_active(s)) {
+		pct = scan_percent(s);
+		for (bar[0] = '\0', i = 0; i < cells; i++)
+			strncat(bar, i < pct * cells / 100 ? sy->full :
+			    sy->empty, sizeof(bar) - strlen(bar) - 1);
+		left = scan_left(s, now);
+		if (s->paused_at != 0)
+			snprintf(took, sizeof(took), "paused");
+		else if (left >= 0)
+			fmt_duration(left, took, sizeof(took));
+		if ((r = vrow(v)) < 0)
+			return;
+		c = tui_text(t, r, v->x, v->w, 0, "%-10s", name);
+		c += tui_text(t, r, v->x + c, v->w - c, COLOR_PAIR(
+		    s->paused_at != 0 ? C_WARN : C_OK), "%s", bar);
+		c += tui_text(t, r, v->x + c, v->w - c, 0, " %3d%%  %s%s", pct,
+		    s->paused_at != 0 || left >= 0 ? took : "",
+		    s->paused_at == 0 && left >= 0 ? " left" : "");
+		if (v->w >= 80)
+			tui_text(t, r, v->x + c, v->w - c, COLOR_PAIR(C_DIM),
+			    "  %s of %s", fmt_size((uint64_t)s->issued, done,
+			    sizeof(done)), fmt_size((uint64_t)(s->total > 0 ?
+			    s->total : 0), total, sizeof(total)));
+		return;
+	}
+	if (end > 0) {
+		localtime_r(&end, &tm);
+		strftime(day, sizeof(day), "%Y-%m-%d", &tm);
+	}
+	if (s->func[0] == '\0' || end == 0)
+		snprintf(line, sizeof(line), "last      never");
+	else if (strcmp(s->state, "CANCELED") == 0)
+		snprintf(line, sizeof(line), "last      %s stopped before its "
+		    "end on %s", name, day);
+	else
+		snprintf(line, sizeof(line), "last      %s%s, %lld error%s, "
+		    "took %s", scan_is(s, "RESILVER") ? "resilver on " : "",
+		    day, (long long)s->errors, s->errors == 1 ? "" : "s",
+		    fmt_duration(s->end - s->start, took, sizeof(took)));
+	vput(t, v, 0, "%s", line);
+	if ((r = vrow(v)) >= 0) {
+		scrub_schedule(p, now, line, sizeof(line));
+		tui_text(t, r, v->x, v->w, 0, "next      %s", line);
+	}
+}
+
 static void
 draw_pool(struct tui *t, struct view *v, const struct pool *p,
     const struct health *h)
 {
 	const struct symbols *sy = t->sym;
-	char usable[16], raw[16], day[16], line[256];
-	struct tm tm;
-	time_t end = (time_t)p->scan_end;
+	char usable[16], raw[16], line[256];
 
-	/* Last scan: running, done on a day, or none at all. */
-	if (strcmp(p->scan_state, "SCANNING") == 0) {
-		snprintf(day, sizeof(day), "running");
-	} else if (p->scan_func[0] != '\0' && end > 0) {
-		localtime_r(&end, &tm);
-		strftime(day, sizeof(day), "%Y-%m-%d", &tm);
-	} else {
-		snprintf(day, sizeof(day), "never");
-	}
-	snprintf(line, sizeof(line), "%s %s %s usable (%s raw) %s %lld%% used "
-	    "%s %s %s", p->state, sy->sep, fmt_size((uint64_t)p->usable,
-	    usable, sizeof(usable)), fmt_size((uint64_t)p->size, raw,
-	    sizeof(raw)), sy->sep, p->size > 0 ?
-	    (long long)(p->alloc * 100 / p->size) : 0LL, sy->sep,
-	    strcmp(p->scan_func, "RESILVER") == 0 ? "resilver" : "scrub", day);
+	snprintf(line, sizeof(line), "%s %s %s usable (%s raw) %s %lld%% used",
+	    p->state, sy->sep, fmt_size((uint64_t)p->usable, usable,
+	    sizeof(usable)), fmt_size((uint64_t)p->size, raw, sizeof(raw)),
+	    sy->sep, p->size > 0 ? (long long)(p->alloc * 100 / p->size) : 0LL);
 	vput(t, v, 0, "%s", line);
 	vrow(v);
 	draw_findings(t, v, h);
+	vrow(v);
+	draw_scrub(t, v, p);
 	vrow(v);
 	draw_layout(t, v, p);
 	vrow(v);
@@ -809,10 +858,24 @@ key(struct tui *t, int ch)
 			t->detail_off = 0;
 		return 1;
 	default:
-		return 0;
+		return sel_pool(t) != NULL && scrub_key(t, sel_pool(t), ch);
 	}
 	t->hist_valid = 0;
 	t->detail_off = 0;
+	return 1;
+}
+
+/* A scan moves faster than the daemon reads: follow the one on screen. */
+static int
+tick(struct tui *t)
+{
+	const struct pool *p = sel_pool(t);
+
+	if (p == NULL || !scan_active(&p->scan))
+		return 0;
+	zfs_update_scans(t->b, &t->set.zfs);
+	if (!scan_active(&p->scan))	/* just ended: judge it */
+		tui_refresh_pools(t);
 	return 1;
 }
 
@@ -831,4 +894,5 @@ const struct page page_disks = {
 	tui_refresh_disks,
 	0,
 	NULL,
+	tick,
 };

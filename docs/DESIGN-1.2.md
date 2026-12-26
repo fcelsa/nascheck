@@ -140,7 +140,8 @@ An action is a description, not code scattered in the pages:
         const char *typed;      /* what must be typed, or NULL */
     };
 
-One module, `action.c`, shows, runs and records them all. The dialog:
+The simulation and the typed name come with the snapshots, the first to
+need them. One module, `action.c`, shows, runs and records them all. The dialog:
 
     ┌─ Start a scrub ─────────────────────────────────────────────────────┐
     │ Reads every block of tank and repairs what is damaged from the      │
@@ -188,7 +189,7 @@ On page 1, with a pool selected:
 
     SCRUB
     last       2026-12-21, no errors, took 27 min
-    schedule   periodic(8), 35 days after the last: about 2027-01-25
+    next       about 2027-01-25, periodic(8) every 35 days
     s start
 
 While one runs:

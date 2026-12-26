@@ -476,4 +476,5 @@ const struct page page_packages = {
 	NULL,		/* the list is read once: no refresh */
 	1,
 	fini,
+	NULL,
 };

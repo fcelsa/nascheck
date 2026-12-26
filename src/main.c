@@ -144,21 +144,21 @@ pool_notes(const struct pool *p, char *buf, size_t size)
 {
 	char total[16], day[16];
 	struct tm tm;
-	time_t end = (time_t)p->scan_end;
+	time_t end = (time_t)p->scan.end;
 	size_t len;
 
 	snprintf(buf, size, "%s, %lld%% used", fmt_size((uint64_t)p->usable,
 	    total, sizeof(total)), p->size > 0 ?
 	    (long long)(p->alloc * 100 / p->size) : 0LL);
 	len = strlen(buf);
-	if (strcmp(p->scan_state, "SCANNING") == 0) {
+	if (strcmp(p->scan.state, "SCANNING") == 0) {
 		snprintf(buf + len, size - len, ", %s running",
-		    strcmp(p->scan_func, "SCRUB") == 0 ? "scrub" : "resilver");
-	} else if (p->scan_func[0] != '\0' && end > 0) {
+		    strcmp(p->scan.func, "SCRUB") == 0 ? "scrub" : "resilver");
+	} else if (p->scan.func[0] != '\0' && end > 0) {
 		localtime_r(&end, &tm);
 		strftime(day, sizeof(day), "%Y-%m-%d", &tm);
 		snprintf(buf + len, size - len, ", %s %s",
-		    strcmp(p->scan_func, "SCRUB") == 0 ? "scrub" : "resilver",
+		    strcmp(p->scan.func, "SCRUB") == 0 ? "scrub" : "resilver",
 		    day);
 	} else {
 		snprintf(buf + len, size - len, ", never scrubbed");

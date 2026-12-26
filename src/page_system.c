@@ -308,4 +308,5 @@ const struct page page_system = {
 	reread,
 	0,
 	NULL,
+	NULL,
 };

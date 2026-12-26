@@ -42,6 +42,14 @@ temp_keep		90d	# temperature samples older than this are deleted
 notify_user		nobody
 notify_repeat		7d
 
+# --- Commands -------------------------------------------------------------
+
+# The interface can run some commands, such as "zpool scrub": it shows each
+# one, asks, and runs it in the terminal through sudo, doas or su. "off"
+# only shows them. "privilege" picks one; "auto" takes the first installed.
+actions			on
+privilege		auto
+
 # --- Rules ----------------------------------------------------------------
 
 # Temperature in Celsius. "auto" uses the limits the disk reports itself

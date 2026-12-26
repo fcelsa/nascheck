@@ -216,4 +216,5 @@ const struct page page_health = {
 	reread,
 	0,
 	fini,
+	NULL,
 };

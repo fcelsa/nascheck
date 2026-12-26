@@ -39,6 +39,10 @@ struct config {
 	char		notify_user[32];
 	int64_t		notify_repeat;	/* of critical problems, or LIMIT_OFF */
 
+	/* Commands offered by the interface */
+	uint8_t		actions;	/* 0: shown, never run */
+	char		privilege[8];	/* sudo, doas, su; "" for the first found */
+
 	/* Rules */
 	struct limit	temp_hdd;		/* Celsius */
 	struct limit	temp_ssd;
