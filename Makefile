@@ -26,7 +26,7 @@ SQLITE_LIBS=	-L${LOCALBASE}/lib -lsqlite3
 CURSES_LIBS=	-lncursesw
 
 SRCS=		src/main.c src/action.c src/config.c src/daemon.c \
-		src/data.c src/db.c src/ecc.c \
+		src/data.c src/db.c src/ecc.c src/explain.c \
 		src/health.c src/json.c src/notify.c src/run.c src/scrub.c \
 		src/smart.c src/snapview.c src/zfs.c \
 		src/tui.c src/page_disks.c src/page_health.c src/page_packages.c \
@@ -48,7 +48,7 @@ ${PROG}: ${OBJS}
 	${CC} ${NC_CPPFLAGS} ${NC_CFLAGS} ${CPPFLAGS} ${CFLAGS} -c $< -o $@
 
 ${OBJS}: src/action.h src/config.h src/daemon.h src/data.h \
-		src/db.h src/ecc.h src/health.h \
+		src/db.h src/ecc.h src/explain.h src/health.h \
 		src/json.h src/notify.h src/pkgs.h src/run.h src/scrub.h \
 		src/sensors.h src/smart.h src/snapview.h \
 		src/sysinfo.h src/trend.h \

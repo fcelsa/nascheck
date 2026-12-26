@@ -15,6 +15,9 @@
   each, with the directory to copy a lost file from. Take, destroy (after
   a simulation, typing the name), hold and release them, list the files
   changed since.
+- Explanations: on the Health page the arrows select a problem, and Enter
+  says what it means, what to do, and the command to look closer. The
+  notifications end with these commands too.
 
 ## 1.1.0 — 2026-12-24
 

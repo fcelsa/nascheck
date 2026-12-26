@@ -9,9 +9,9 @@ file when it no longer tells the truth, or delete it.
 - 1.1.0 was released on 2026-12-24 (1.0.0 on 2026-11-08), with static
   binaries for FreeBSD amd64 and Linux x86_64 and aarch64. No issues, no
   known bugs.
-- 1.2 is under way, see [DESIGN-1.2.md](DESIGN-1.2.md): steps 1 to 4
-  (codes, notifications, commands and scrubs, snapshots) are done; next, 5:
-  explanations.
+- 1.2 is under way, see [DESIGN-1.2.md](DESIGN-1.2.md): steps 1 to 5
+  (codes, notifications, commands and scrubs, snapshots, explanations) are
+  done; next, 6: the release.
 - Four pages: Disks, System, Packages, Health.
 
 ## Next

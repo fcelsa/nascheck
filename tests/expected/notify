@@ -9,6 +9,13 @@ WARNING   tank     gpt/disk1: 0 read, 0 write, 3 checksum errors
 WARNING   tank     used 85% (limit 80)
 WARNING   tank     snapshots hold 808G, 23% of the used space: deleting old ones frees it
 WARNING   backup   da3: 2 read, 0 write, 0 checksum errors
+
+To look closer, as root:
+  zpool status -v backup
+  smartctl -a /dev/ada0
+  smartctl -a /dev/ada1
+  zpool status -v tank
+  zfs list -r -o space tank
 == nothing new after a restart
 == solved, but it may come back
 == it came back: the same problem
@@ -32,11 +39,19 @@ WARNING   backup   da3: 2 read, 0 write, 0 checksum errors
 WARNING   tank     gpt/disk1: 0 read, 0 write, 3 checksum errors
 WARNING   tank     used 85% (limit 80)
 WARNING   tank     snapshots hold 808G, 23% of the used space: deleting old ones frees it
+
+To look closer, as root:
+  zpool status -v backup
+  zpool status -v tank
+  zfs list -r -o space tank
 == a week later: critical ones only
 CRITICAL|CRITICAL: 3 changes
 CRITICAL  backup   pool is DEGRADED, for 7 days
 CRITICAL  backup   da2 is OFFLINE, for 7 days
 CRITICAL  backup   2 permanent errors in files (zpool status -v), for 7 days
+
+To look closer, as root:
+  zpool status -v backup
 == a test
 OK|OK: test
 A test message from nascheck: notifications work.

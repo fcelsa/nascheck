@@ -23,6 +23,7 @@
 
 #include "daemon.h"
 #include "data.h"
+#include "explain.h"
 #include "notify.h"
 #include "trend.h"
 
@@ -199,16 +200,40 @@ host_name(char *buf, size_t size)
 	buf[strcspn(buf, ".")] = '\0';
 }
 
+/* Add the command to look closer at a problem, once, a line each. */
+static void
+add_command(const struct problem *p, char *cmds, size_t size)
+{
+	const struct explanation *e = explain((enum finding_code)p->code,
+	    p->object);
+	const char *argv[EXPLAIN_ARGS];
+	char path[64], line[256] = " ";
+	size_t i, n = 1, used = strlen(cmds);
+
+	if (e == NULL)
+		return;
+	explain_command(e, p->name, p->object, path, argv);
+	for (i = 0; argv[i] != NULL && n < sizeof(line); i++)
+		n += (size_t)snprintf(line + n, sizeof(line) - n, " %s",
+		    argv[i]);
+	if (n + 1 >= sizeof(line) || used + n + 1 >= size)
+		return;
+	memcpy(line + n, "\n", 2);
+	if (strstr(cmds, line) == NULL)
+		memcpy(cmds + used, line, n + 2);
+}
+
 /*
  * A line for each problem with news, the worst first, and the subject: the
- * problem itself when it is alone. Returns the worst level.
+ * problem itself when it is alone; then the commands to look closer.
+ * Returns the worst level.
  */
 static int
 compose(size_t n, char *subject, size_t ssize, char *msg, size_t msize)
 {
 	const struct entry *e;
 	const char *word = "", *only = "";
-	char host[64], text[160] = "";
+	char host[64], text[160] = "", cmds[640] = "";
 	size_t i, len = 0;
 	int level, worst = LEVEL_OK, lines = 0;
 
@@ -234,10 +259,15 @@ compose(size_t n, char *subject, size_t ssize, char *msg, size_t msize)
 			only = e->p.name;
 			len += (size_t)snprintf(msg + len, msize - len,
 			    "%-9s %-8s %s\n", word, only, text);
+			if (e->news != IS_OVER)
+				add_command(&e->p, cmds, sizeof(cmds));
 		}
 	if (lines > MAX_LINES)
-		snprintf(msg + len, msize - len, "... and %d more\n",
-		    lines - MAX_LINES);
+		len += (size_t)snprintf(msg + len, msize - len,
+		    "... and %d more\n", lines - MAX_LINES);
+	if (cmds[0] != '\0')
+		snprintf(msg + len, msize - len, "\nTo look closer, as root:"
+		    "\n%s", cmds);
 	host_name(host, sizeof(host));
 	if (n == 1)
 		snprintf(subject, ssize, "%s: %s: %s: %s", host, word, only,

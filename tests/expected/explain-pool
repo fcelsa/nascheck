@@ -1,0 +1,41 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health   CRITICAL · 4 disks · 2 pools · 4 with findings   live read
+┌─ Health ────────────────────────────────────────────────────────────────────────── 3 critical · 7 warnings · 5 notes ┐
+│  ✖ CRIT  backup  pool is DEGRADED                                                                                    │
+│  ✖ CRIT  backup  da2 is OFFLINE                                                                                      │
+│  ✖ CRIT  backup  2 permanent errors in files (zpool status -v)                                                       │
+│  ▲ WARN  ada0    Reallocated_Sector_Ct 8 (limit 1)                                                                   │
+│  ▲ WARN  ada1    no self-test in the log                                                                             │
+│▶ ▲ WARN  tank    gpt/disk1: 0 read, 0 write, 3 checksum errors                                                       │
+│  ▲ WARN  tank    used 85% (limit 80)                                                                                 │
+│  ▲ WARN  tank    last ┌─ tank: WARNING ──────────────────────────────────────────────────────┐                       │
+│  ▲ WARN  tank    snaps│                                                                      │                       │
+│  ▲ WARN  backup  da3: │ gpt/disk1: 0 read, 0 write, 3 checksum errors                        │                       │
+│  ● note  ada0    14 CR│                                                                      │                       │
+│  ● note  ada1    worn │ What it means                                                        │                       │
+│  ● note  nvme0   worn │ Read and write errors: the disk did not do what it was asked.        │                       │
+│  ● note  tank    snaps│ Checksum errors: it gave back wrong data. ZFS repaired it, if the    │                       │
+│  ● note  backup  snaps│ pool has redundancy.                                                 │                       │
+│                       │                                                                      │                       │
+│                       │ What to do                                                           │                       │
+│                       │ 1. Look at the disk on page 1, and check its cable.                  │                       │
+│                       │ 2. Scrub the pool, to check and repair all its data.                 │                       │
+│                       │ 3. Then reset the counters: zpool clear, and the pool.               │                       │
+│                       │ 4. If errors come back, replace the disk.                            │                       │
+│                       │                                                                      │                       │
+│                       │ Look closer                                                          │                       │
+│                       │                                                                      │                       │
+│                       │   $ tests/fake-sudo zpool status -v tank | cat                       │                       │
+│                       │                                                                      │                       │
+│                       │ Enter run    1 scrub the pool    c copy    Esc close                 │                       │
+│                       └──────────────────────────────────────────────────────────────────────┘                       │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│                                                                                                                      │
+│  Trends need the history kept by the daemon.                                                                         │
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+ arrows select  Enter explain  r refresh                                                        F1-F4/Tab pages  q quit
+exit 0

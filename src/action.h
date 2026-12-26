@@ -9,7 +9,9 @@ struct tui;
 /* The command waiting for an answer; one at a time. */
 struct action {
 	const char	*title;			/* NULL: none */
-	char		 what[600];		/* what happens, for anyone */
+	/* What happens, for anyone. A line that begins with * is a heading,
+	 * one with a digit an item of a list. */
+	char		 what[1200];
 	char		 store[1024];		/* holds the arguments */
 	char		*argv[ACTION_ARGS];	/* with sudo, doas or su */
 	char		 line[1024];		/* the same, for a shell */
@@ -27,6 +29,8 @@ struct action {
 	char		 input[256];		/* typed so far */
 	const char	*flag_label;		/* a choice for Tab, or NULL */
 	int		 flag;
+	const char	*other_label;		/* what the key 1 does, or NULL */
+	void		(*other)(struct tui *t);	/* after closing the dialog */
 	/* ASK_NAME: input or flag changed, call action_command() again. */
 	void		(*changed)(struct tui *t);
 };

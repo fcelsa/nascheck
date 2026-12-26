@@ -160,19 +160,32 @@ runnable(const struct tui *t)
 	    t->cfg->actions && !t->demo;
 }
 
-/* Text wrapped in the dialog from row y on; returns the row after it. */
+/*
+ * Text wrapped in the dialog from row y on; returns the row after it. A
+ * heading is bold, the items of a list ("1. ") are indented.
+ */
 static int
 put_text(struct tui *t, int y, int x, int w, int attr, const char *text)
 {
 	size_t len;
+	int start = 1, bold = 0, indent = 0, in;
 
 	for (; *text != '\0'; text += len) {
-		len = tui_break(text, w);
+		if (start) {
+			if ((bold = *text == '*'))
+				text++;
+			indent = *text >= '1' && *text <= '9' &&
+			    text[1] == '.' ? 3 : 0;
+		}
+		in = start ? 0 : indent;
+		len = tui_break(text, w - in);
 		if (y >= 0)
-			tui_text(t, y++, x, w, attr, "%.*s", (int)len, text);
+			tui_text(t, y++, x + in, w - in, bold ?
+			    attr | (int)A_BOLD : attr, "%.*s", (int)len, text);
 		else
 			y--;	/* only counting */
-		len += text[len] == '\n' ? 1 : strspn(text + len, " ");
+		start = text[len] == '\n';
+		len += start ? 1 : strspn(text + len, " ");
 	}
 	return y;
 }
@@ -238,11 +251,14 @@ action_draw(struct tui *t)
 		y += 2;
 	}
 	c = run ? tui_text(t, y, x, iw, COLOR_PAIR(C_DIM), "Enter run    ") : 0;
+	if (a->other_label != NULL)
+		c += tui_text(t, y, x + c, iw - c, COLOR_PAIR(C_DIM),
+		    "1 %s    ", a->other_label);
 	if (a->line[0] != '\0')
 		c += tui_text(t, y, x + c, iw - c, COLOR_PAIR(C_DIM),
 		    "%s copy    ", input ? "F2" : "c");
-	tui_text(t, y, x + c, iw - c, COLOR_PAIR(C_DIM), "Esc %s", run ?
-	    "cancel" : "close");
+	tui_text(t, y, x + c, iw - c, COLOR_PAIR(C_DIM), "Esc %s", run &&
+	    !a->pager ? "cancel" : "close");
 }
 
 /* Copy through the terminal (OSC 52): it works over ssh too. */
@@ -316,10 +332,10 @@ spawn(char *const argv[], int in_fd, int out_fd, int err_fd)
 /*
  * Run the command with its output in a file, then the pager on it: not
  * together, or sudo and the pager would both want the keyboard. Returns
- * the exit code of the command.
+ * the exit code of the command, and in *shown if it had any output.
  */
 static int
-run_paged(struct tui *t)
+run_paged(struct tui *t, int *shown)
 {
 	char *argv[] = { (char *)(uintptr_t)pager(), NULL };
 	FILE *f = tmpfile();
@@ -330,9 +346,10 @@ run_paged(struct tui *t)
 		return -1;
 	}
 	code = spawn(t->act.argv, -1, fileno(f), t->err_fd);
-	if (code == 0 && lseek(fileno(f), 0, SEEK_END) == 0) {
+	*shown = lseek(fileno(f), 0, SEEK_END) > 0;
+	if (!*shown && code == 0) {
 		printf("Nothing to show.\n");
-	} else if (code == 0) {
+	} else if (*shown) {
 		lseek(fileno(f), 0, SEEK_SET);
 		spawn(argv, fileno(f), -1, t->err_fd);
 	}
@@ -348,7 +365,7 @@ run(struct tui *t)
 	struct sigaction ign, old[3];
 	const struct passwd *pw;
 	size_t i;
-	int code, c;
+	int code, c, shown = 0;
 
 	memset(&ign, 0, sizeof(ign));
 	ign.sa_handler = SIG_IGN;
@@ -358,10 +375,12 @@ run(struct tui *t)
 		sigaction(sigs[i], &ign, &old[i]);
 	printf("\n$ %s\n", t->act.line);
 	fflush(stdout);
-	code = t->act.pager ? run_paged(t) :
+	code = t->act.pager ? run_paged(t, &shown) :
 	    spawn(t->act.argv, -1, -1, t->err_fd);
 	if (code == 0)
 		printf("\nDone (exit 0).");
+	else if (code > 0 && shown)	/* smartctl, when the disk has problems */
+		printf("\nThe command ended with exit %d.", code);
 	else if (code > 0)
 		printf("\nThe command failed (exit %d).", code);
 	else
@@ -385,7 +404,7 @@ run(struct tui *t)
 		clearok(stdscr, TRUE);
 	}
 	tui_refresh_pools(t);
-	if (code == 0)
+	if (code == 0 || shown)
 		snprintf(t->msg, sizeof(t->msg), "done");
 	else
 		snprintf(t->msg, sizeof(t->msg), "the command failed");
@@ -430,7 +449,10 @@ action_key(struct tui *t, int ch)
 	if ((a->ask == ASK_NAME || (a->ask == ASK_WORD && run_it)) &&
 	    input_key(t, ch))
 		return;
-	if ((ch == 'c' || ch == KEY_F(2)) && a->line[0] != '\0') {
+	if (ch == '1' && a->other != NULL) {
+		a->title = NULL;
+		a->other(t);
+	} else if ((ch == 'c' || ch == KEY_F(2)) && a->line[0] != '\0') {
 		copy(t);
 	} else if (ch == 27 || ch == 'q') {
 		a->title = NULL;

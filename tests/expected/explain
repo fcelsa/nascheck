@@ -1,0 +1,25 @@
+ nascheck X.Y.Z  1 Disks  2 System  3 Packages  4 Health  CRITICAL  live read
+┌─ H┌─ ada0: WARNING ──────────────────────────────────────────────────────┐es ┐
+│  ✖│                                                                      │   │
+│  ✖│ Reallocated_Sector_Ct 8 (limit 1)                                    │   │
+│  ✖│                                                                      │   │
+│▶ ▲│ What it means                                                        │   │
+│  ▲│ The disk found bad sectors and uses spare ones in their place. The   │   │
+│  ▲│ number never goes down. A few that do not grow can be harmless for   │   │
+│  ▲│ years; growth means that the disk is failing.                        │   │
+│  ▲│                                                                      │   │
+│  ▲│ What to do                                                           │on │
+│  ▲│ 1. Make sure that the backups are recent.                            │   │
+│  ●│ 2. Watch the number: nascheck warns when it grows.                   │   │
+│  ●│ 3. If it grows, replace the disk.                                    │   │
+│  ●│ 4. If it does not, raise the limit in nascheck.conf (ata_attr).      │   │
+│  ●│                                                                      │he │
+│  ●│ Look closer                                                          │ne │
+│   │                                                                      │   │
+│   │   $ tests/fake-sudo smartctl -a /dev/ada0 | cat                      │   │
+│   │                                                                      │   │
+│   │ Enter run    c copy    Esc close                                     │   │
+│  T└──────────────────────────────────────────────────────────────────────┘   │
+└──────────────────────────────────────────────────────────────────────────────┘
+ arrows select  Enter explain  r refresh                F1-F4/Tab pages  q quit
+exit 0

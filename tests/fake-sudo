@@ -1,3 +1,5 @@
 #!/bin/sh
 # Stand-in for sudo: tells what it was asked to run, and runs nothing.
 echo "asked to run:$(printf ' [%s]' "$@")"
+# Like smartctl on a disk with errors in its log.
+[ "$1" != smartctl ] || exit 64

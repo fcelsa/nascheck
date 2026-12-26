@@ -92,6 +92,7 @@ Alt+digit, `@t` Tab, `@d` `@u` down and up, `@n` `@p` page down and up,
 | `smart.c`, `zfs.c`, `json.c`, `run.c` | running and parsing the tools |
 | `notify.c` | what was told, and the program that tells it |
 | `health.c`, `trend.c` | rules on the present; rules on the history |
+| `explain.c` | what each finding means, what to do, the command to look closer |
 | `tui.c`, `page_*.c` | the interface; one module per page |
 | `action.c` | commands that change something: dialog, run, record |
 | `scrub.c` | progress, schedule and commands of the scrubs |
@@ -111,7 +112,7 @@ Decisions to keep:
 - ATA self-test hours are 16 bits: ages are computed modulo 65536.
 - SATA SSD wear attributes are found by name: ids differ among makers.
 - Finding codes (`health.h`) are stored in the database: only add at the
-  end.
+  end, with a text in `explain.c` that fits a dialog of 24x80.
 - `zfs destroy` is built in one place, `destroy_command()`: one snapshot,
   its name typed, never `-r`, `-R`, `-f`. `zfs rollback` is only shown.
 - Memory errors are counted since boot and read where they are shown,

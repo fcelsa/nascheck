@@ -310,6 +310,27 @@ NASCHECK_TUI_SNAPSHOT=$(printf 'Gk@r@rn\025a b/c@t')
 check snap-new -l -c tests/conf/base.conf
 NASCHECK_TUI_SNAPSHOT="$NASCHECK_TUI_SNAPSHOT@r"
 like snap-new-run '^asked to run: .zfs. .snapshot. .-r. .tank@abc.$'
+
+# Explanations: every code has one, and every command to look closer.
+for code in $(sed -n '/^enum finding_code/,/^}/s/^	\(F_[A-Z_]*\).*/\1/p' \
+    src/health.h); do
+	grep -q "^	{ $code, NULL," src/explain.c || {
+		echo "FAIL explain: no text for $code"
+		fail=1
+	}
+done
+NASCHECK_TUI_SNAPSHOT=@4@d@d@d@r
+LINES=24 COLUMNS=80 check explain -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=@4@d@d@d@d@d@r
+check explain-pool -l -c tests/conf/base.conf
+NASCHECK_TUI_SNAPSHOT=@4@d@d@d@d@d@r1
+like explain-scrub ' zpool scrub tank '
+# smartctl exits with 64 when the disk has logged errors: not a failure.
+NASCHECK_TUI_SNAPSHOT=@4@d@d@d@r@r
+like explain-run '^asked to run: .smartctl. .-a. ./dev/ada0.$'
+like explain-exit '^The command ended with exit 64.$'
+NASCHECK_TUI_SNAPSHOT=@4G@r
+like explain-note 'a note, not a problem'
 unset NASCHECK_PRIVILEGE PAGER
 NASCHECK_FIXTURES=$dir/fixtures/openas NASCHECK_NOW=1794182400
 

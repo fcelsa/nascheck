@@ -120,7 +120,8 @@ local address and vdev labels (which may hold serial numbers).
 - **Health** (page 4): every problem of the disks, pools and memory in one
   list, the worst first, then the notes: what changed over the last week,
   CRC errors that point to a cable, SSD wear and pool growth projected,
-  the snapshots of each pool. See the rules below.
+  the snapshots of each pool. Enter on a problem says what it means and
+  what to do, in plain words. See the rules below.
 
 | Key | Action |
 | --- | --- |
@@ -129,7 +130,7 @@ local address and vdev labels (which may hold serial numbers).
 | PgUp, PgDn | scroll the details (page 1) or the list (page 3) |
 | `t`, `T` | graph period: 1h, 24h, 7d, 30d (page 1) |
 | `s`, `p`, `x` | start or resume, pause, stop a scrub (page 1, on a pool) |
-| Enter | open a pool: its datasets, then their snapshots; Esc goes back (page 1) |
+| Enter | open a pool: its datasets, then their snapshots; Esc goes back (page 1); explain a problem (page 4) |
 | `n`, `d`, `h`, `f`, `b` | new snapshot; destroy, hold or release, files changed since, how to roll back (in the snapshots) |
 | `r` | page 1: ask the daemon to read disks and pools now; page 2: read the system and sensors again |
 | `F5` | sort by name, size or date (page 3) |
@@ -179,6 +180,37 @@ ask for your password, with your own rights: never through the daemon. It
 is recorded in syslog. `sudo`, `doas` or `su` is used, the first installed
 or the one named by `privilege` in `nascheck.conf`; `actions off` only
 shows the commands.
+
+### Explanations
+
+On the Health page choose a problem and press Enter:
+
+```
+┌─ tank: WARNING ──────────────────────────────────────────────────────┐
+│                                                                      │
+│ gpt/disk1: 0 read, 0 write, 3 checksum errors                        │
+│                                                                      │
+│ What it means                                                        │
+│ Read and write errors: the disk did not do what it was asked.        │
+│ Checksum errors: it gave back wrong data. ZFS repaired it, if the    │
+│ pool has redundancy.                                                 │
+│                                                                      │
+│ What to do                                                           │
+│ 1. Look at the disk on page 1, and check its cable.                  │
+│ 2. Scrub the pool, to check and repair all its data.                 │
+│ 3. Then reset the counters: zpool clear, and the pool.               │
+│ 4. If errors come back, replace the disk.                            │
+│                                                                      │
+│ Look closer                                                          │
+│                                                                      │
+│   $ sudo zpool status -v tank | less                                 │
+│                                                                      │
+│ Enter run    1 scrub the pool    c copy    Esc close                 │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+The command to look closer only reads. `1`, when a scrub helps, opens the
+dialog that starts one, which asks again.
 
 ### Snapshots
 
@@ -263,6 +295,7 @@ Then `service nascheck reload` (`systemctl reload nascheck`), and
   nobody but root can write it or its directory. It gets the message on
   its standard input, and `NASCHECK_SUBJECT`, `NASCHECK_LEVEL` (`OK`,
   `WARNING`, `CRITICAL`) and `NASCHECK_HOST` in the environment.
+- The message ends with the commands to look closer at what it tells.
 - If it fails or takes more than a minute, syslog says why and the daemon
   tries again, after 5 minutes and then up to an hour.
 
@@ -411,8 +444,7 @@ the keywords and the defaults used when the file does not exist.
 
 8. ECC memory errors: EDAC on Linux, machine checks on FreeBSD — **done**
 9. Version 1.2 ([design](docs/DESIGN-1.2.md)): notifications,
-   commands, scrubs and snapshots — **done**; explanations of the problems
-   — to do
+   commands, scrubs, snapshots, explanations of the problems — **done**
 
 Releasing: set `VERSION` in the Makefile, add its section to
 [CHANGELOG.md](CHANGELOG.md), commit, then push a tag `vVERSION`; the
