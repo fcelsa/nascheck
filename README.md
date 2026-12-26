@@ -3,7 +3,7 @@
 Disk, ZFS and system health of a FreeBSD or Linux NAS at a glance, in the
 terminal.
 
-![nascheck: the disks and pools, the packages and the Health page](docs/nascheck.gif)
+![nascheck: a failing disk, a scrub, snapshots, packages, a problem explained](docs/nascheck.gif)
 
 ## Why
 

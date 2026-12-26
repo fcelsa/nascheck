@@ -12,14 +12,14 @@ Update this file when it no longer tells the truth, or delete it.
   scrubs, snapshots, explanations. The code was read again against it
   after the release.
 - Four pages: Disks, System, Packages, Health.
+- `docs/nascheck.gif` shows 1.2.0 on a made-up NAS: the masked fixtures,
+  pools renamed, an invented history, a stand-in for sudo.
 - On main since then: the tests keep out of syslog, a test for a
   notification program that never ends, newer GitHub actions. Nothing that
   needs a 1.2.1 by itself.
 
 ## Left of 1.2
 
-- `docs/nascheck.gif` was recorded with 1.0: it has no scrubs, snapshots,
-  explanations. To record again, with `NASCHECK_DEMO=1`.
 - The fixtures are those of 2026-11-08, before the pools were rebuilt. A
   new capture (`scripts/capture-fixtures.sh`, as root on the NAS) has the
   snapshots, and masks the serials in GPT labels and devids. Git's history
