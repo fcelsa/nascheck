@@ -27,7 +27,7 @@ enum db_stmt {
 	ST_BEGIN, ST_COMMIT, ST_ROLLBACK,
 	ST_DISK, ST_DISK_ID, ST_CLEAR_PATH, ST_REPORT, ST_SNAPSHOT, ST_ATTR, ST_TEMP,
 	ST_SEEN_RESET, ST_SEEN_PATH, ST_DROP_UNSEEN, ST_HEARTBEAT, ST_PRUNE,
-	ST_NODE, ST_NODE_CLEAR, ST_ZFS, ST_POOL,
+	ST_NODE, ST_NODE_CLEAR, ST_ZFS, ST_POOL, ST_PROBLEM, ST_PROBLEM_GONE,
 	ST_COUNT
 };
 
@@ -91,6 +91,29 @@ int	db_prune(struct db *db, time_t before);
 
 /* Reader: the last update written by the daemon, 0 if none. */
 int	db_get_heartbeat(struct db *db, time_t *t);
+
+/*
+ * A problem as the notifications know it: identified by subject (the
+ * serial of a disk, the name of a pool), code and object.
+ */
+struct problem {
+	char	subject[64];
+	int	code;		/* enum finding_code */
+	char	object[64];
+	char	name[40];	/* the subject for people: ada2 */
+	char	text[88];
+	int	level;		/* enum level, when last seen */
+	int	sent;		/* the level told, LEVEL_OK if none */
+	time_t	since;
+	time_t	below;		/* under the level told since, or 0 */
+	time_t	told;		/* last message */
+};
+
+/* Writer: call fn for each problem; stop if fn returns -1. */
+int	db_each_problem(struct db *db,
+	    int (*fn)(void *ctx, const struct problem *p), void *ctx);
+int	db_store_problem(struct db *db, const struct problem *p);
+int	db_delete_problem(struct db *db, const struct problem *p);
 
 /* A time series read from the history, oldest first. */
 struct series {

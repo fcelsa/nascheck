@@ -82,11 +82,21 @@ jobs:
             # Install and run the rc.d service against the VM's disks.
             make install
             sysrc nascheck_enable=YES
+            printf '#!/bin/sh\n{ id -un; cat; } >>/tmp/told\n' \
+                >/usr/local/etc/nascheck-notify
+            chmod 755 /usr/local/etc/nascheck-notify
+            echo "notify_command /usr/local/etc/nascheck-notify" \
+                >/usr/local/etc/nascheck.conf
             service nascheck start
             sleep 2
             service nascheck status
             nascheck refresh
             nascheck status
+            # A notification, sent as nobody.
+            nascheck notify
+            cat /tmp/told
+            grep -q nobody /tmp/told
+            grep -q "test message" /tmp/told
             nascheck check || true
             # A real pool on a memory disk with a GPT label.
             mdconfig -a -t swap -s 256m -u 10

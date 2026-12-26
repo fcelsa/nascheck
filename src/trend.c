@@ -53,6 +53,7 @@ static struct {
 	struct snapshots *s;
 	int		 n;
 	time_t		 at;	/* 0: read them next time */
+	time_t		 keep;	/* 0: SNAP_KEEP */
 } snaps;
 
 /* A disk's counters at the start of a period. */
@@ -395,7 +396,8 @@ trends(const struct config *c, struct set *set, time_t now)
 	if (open)
 		db_close(&db);
 
-	if (set->zfs.n > 0 && (snaps.at == 0 || now - snaps.at > SNAP_KEEP)) {
+	if (set->zfs.n > 0 && (snaps.at == 0 || now - snaps.at >
+	    (snaps.keep > 0 ? snaps.keep : SNAP_KEEP))) {
 		free(snaps.s);
 		snaps.n = zfs_snapshots(&snaps.b, &snaps.s);
 		if (snaps.n < 0)
@@ -405,6 +407,12 @@ trends(const struct config *c, struct set *set, time_t now)
 	for (i = 0; i < set->zfs.n && rc == 0; i++)
 		rc = pool_snapshots(c, set, i, now);
 	return rc;
+}
+
+void
+trend_keep_snapshots(time_t seconds)
+{
+	snaps.keep = seconds;
 }
 
 void

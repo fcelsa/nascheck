@@ -182,6 +182,39 @@ readable by that group. Changed rules are applied with
 Disks in standby are not woken up: the daemon tries again every hour, and
 wakes a disk only when its report is older than a week (`wake_after`).
 
+## Notifications
+
+The daemon can tell you when something changes: it judges its data as
+`check` does, at least every 5 minutes, and runs a program of yours with
+the message. Three samples are installed in `/usr/local/share/nascheck`
+(and are in the release archives): `notify-pushover`, `notify-ntfy` and
+`notify-mail`. Copy one, follow the comments at its top, and name it in
+`nascheck.conf`:
+
+```sh
+notify_command   /usr/local/etc/nascheck-notify
+```
+
+Then `service nascheck reload` (`systemctl reload nascheck`), and
+`nascheck notify` sends a test.
+
+- A message leaves when a problem appears, when a warning becomes
+  critical, and when a problem has been over for 30 minutes, so that a
+  temperature swinging around its limit is told once. What changes
+  together is in one message; a restart repeats nothing.
+- A problem that stays critical is told again every 7 days
+  (`notify_repeat`).
+- The program runs as `nobody` (`notify_user`), not as root, and only if
+  nobody but root can write it or its directory. It gets the message on
+  its standard input, and `NASCHECK_SUBJECT`, `NASCHECK_LEVEL` (`OK`,
+  `WARNING`, `CRITICAL`) and `NASCHECK_HOST` in the environment.
+- If it fails or takes more than a minute, syslog says why and the daemon
+  tries again, after 5 minutes and then up to an hour.
+
+A machine that is off, or a daemon that is not running, sends nothing.
+To know that too, run `nascheck check` from another machine, over ssh: it
+also fails when the daemon's data is old.
+
 ## ZFS
 
 `status` shows the pools as `zpool status` does, with the physical disk
@@ -322,6 +355,8 @@ the keywords and the defaults used when the file does not exist.
 7. Static binaries for FreeBSD and Linux, released by GitHub Actions — **done**
 
 8. ECC memory errors: EDAC on Linux, machine checks on FreeBSD — **done**
+9. Version 1.2 ([design](docs/DESIGN-1.2.md)): notifications — **done**;
+   scrubs, snapshots and explanations of the problems — to do
 
 Releasing: set `VERSION` in the Makefile, add its section to
 [CHANGELOG.md](CHANGELOG.md), commit, then push a tag `vVERSION`; the

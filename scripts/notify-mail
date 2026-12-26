@@ -1,0 +1,6 @@
+#!/bin/sh
+# nascheck notifications by mail, if this machine can send it. Copy this
+# file, set the address, and give its full path to notify_command in
+# nascheck.conf.
+
+exec mail -s "$NASCHECK_SUBJECT" you@example.org

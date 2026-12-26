@@ -24,6 +24,9 @@ const char *fmt_age(int64_t seconds, char *buf, size_t size);
 /* The snapshot list is kept a few minutes: read it again next time. */
 void	trend_forget(void);
 
+/* Keep it this long: the daemon must not disturb sleeping disks. */
+void	trend_keep_snapshots(time_t seconds);
+
 /* Free what trends() keeps between calls. */
 void	trend_free(void);
 

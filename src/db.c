@@ -68,6 +68,19 @@ static const char schema[] =
 	"  errors INTEGER NOT NULL,"	/* read + write + checksum */
 	"  data_errors INTEGER NOT NULL,"
 	"  PRIMARY KEY (name, time)) WITHOUT ROWID;"
+	/* What the notifications told. New in 1.2; older ones ignore it. */
+	"CREATE TABLE IF NOT EXISTS problem ("
+	"  subject TEXT NOT NULL,"
+	"  code    INTEGER NOT NULL,"	/* enum finding_code */
+	"  object  TEXT NOT NULL,"
+	"  name    TEXT NOT NULL,"
+	"  text    TEXT NOT NULL,"
+	"  level   INTEGER NOT NULL,"
+	"  sent    INTEGER NOT NULL,"
+	"  since   INTEGER NOT NULL,"
+	"  below   INTEGER NOT NULL,"
+	"  told    INTEGER NOT NULL,"
+	"  PRIMARY KEY (subject, code, object)) WITHOUT ROWID;"
 	"CREATE TABLE IF NOT EXISTS meta ("
 	"  key   TEXT PRIMARY KEY,"
 	"  value INTEGER) WITHOUT ROWID;";
@@ -105,6 +118,11 @@ static const char *const sql[ST_COUNT] = {
 	    " VALUES (1, ?1, ?2)",
 	[ST_POOL] = "INSERT OR REPLACE INTO pool (name, time, state, alloc,"
 	    " size, errors, data_errors) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+	[ST_PROBLEM] = "INSERT OR REPLACE INTO problem (subject, code, object,"
+	    " name, text, level, sent, since, below, told)"
+	    " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+	[ST_PROBLEM_GONE] = "DELETE FROM problem"
+	    " WHERE subject = ?1 AND code = ?2 AND object = ?3",
 };
 
 /* SQLite's message, with the system error behind it when there is one. */
@@ -475,6 +493,72 @@ db_prune(struct db *db, time_t before)
 {
 	sqlite3_bind_int64(db->st[ST_PRUNE], 1, before);
 	return run(db, ST_PRUNE);
+}
+
+/* The columns that identify a problem. */
+static void
+bind_problem(sqlite3_stmt *st, const struct problem *p)
+{
+	sqlite3_bind_text(st, 1, p->subject, -1, SQLITE_STATIC);
+	sqlite3_bind_int(st, 2, p->code);
+	sqlite3_bind_text(st, 3, p->object, -1, SQLITE_STATIC);
+}
+
+int
+db_store_problem(struct db *db, const struct problem *p)
+{
+	sqlite3_stmt *st = db->st[ST_PROBLEM];
+
+	bind_problem(st, p);
+	sqlite3_bind_text(st, 4, p->name, -1, SQLITE_STATIC);
+	sqlite3_bind_text(st, 5, p->text, -1, SQLITE_STATIC);
+	sqlite3_bind_int(st, 6, p->level);
+	sqlite3_bind_int(st, 7, p->sent);
+	sqlite3_bind_int64(st, 8, p->since);
+	sqlite3_bind_int64(st, 9, p->below);
+	sqlite3_bind_int64(st, 10, p->told);
+	return run(db, ST_PROBLEM);
+}
+
+int
+db_delete_problem(struct db *db, const struct problem *p)
+{
+	bind_problem(db->st[ST_PROBLEM_GONE], p);
+	return run(db, ST_PROBLEM_GONE);
+}
+
+int
+db_each_problem(struct db *db, int (*fn)(void *, const struct problem *),
+    void *ctx)
+{
+	struct problem p;
+	sqlite3_stmt *st;
+	int rc;
+
+	if (sqlite3_prepare_v2(db->h, "SELECT subject, code, object, name,"
+	    " text, level, sent, since, below, told FROM problem", -1, &st,
+	    NULL) != SQLITE_OK)
+		return -1;
+	while ((rc = sqlite3_step(st)) == SQLITE_ROW) {
+		snprintf(p.subject, sizeof(p.subject), "%s",
+		    (const char *)sqlite3_column_text(st, 0));
+		p.code = sqlite3_column_int(st, 1);
+		snprintf(p.object, sizeof(p.object), "%s",
+		    (const char *)sqlite3_column_text(st, 2));
+		snprintf(p.name, sizeof(p.name), "%s",
+		    (const char *)sqlite3_column_text(st, 3));
+		snprintf(p.text, sizeof(p.text), "%s",
+		    (const char *)sqlite3_column_text(st, 4));
+		p.level = sqlite3_column_int(st, 5);
+		p.sent = sqlite3_column_int(st, 6);
+		p.since = (time_t)sqlite3_column_int64(st, 7);
+		p.below = (time_t)sqlite3_column_int64(st, 8);
+		p.told = (time_t)sqlite3_column_int64(st, 9);
+		if (fn(ctx, &p) == -1)
+			break;
+	}
+	sqlite3_finalize(st);
+	return rc == SQLITE_DONE ? 0 : -1;
 }
 
 int

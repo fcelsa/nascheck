@@ -1,0 +1,17 @@
+#!/bin/sh
+# nascheck notifications through ntfy (https://ntfy.sh, or your own server).
+# On the public server whoever knows the topic reads the messages: choose a
+# name nobody can guess. Copy this file, set the address, and give its full
+# path to notify_command in nascheck.conf.
+
+url=https://ntfy.sh/CHANGE-ME
+
+case $NASCHECK_LEVEL in
+CRITICAL)	priority=high ;;
+WARNING)	priority=default ;;
+*)		priority=low ;;
+esac
+
+exec curl --silent --show-error --fail --max-time 30 \
+    -H "Title: $NASCHECK_SUBJECT" -H "Priority: $priority" \
+    --data-binary @- "$url"

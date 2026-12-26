@@ -1,6 +1,8 @@
-/* daemon.h - background collection and the refresh socket. */
+/* daemon.h - background collection and the socket for requests. */
 #ifndef NASCHECK_DAEMON_H
 #define NASCHECK_DAEMON_H
+
+#include <time.h>
 
 #include "config.h"
 
@@ -12,9 +14,13 @@
 int	daemon_run(const struct config *cfg, const char *conf_path);
 
 /*
- * Ask the running daemon to read all disks now and wait until it has
- * stored the results. Returns 0, or -1 after reporting the problem.
+ * Ask the running daemon for something and wait until it is done:
+ * "refresh" to read all disks and store the results, "notify" to send a
+ * test notification. Returns 0, or -1 after reporting the problem.
  */
-int	daemon_refresh(const struct config *cfg);
+int	daemon_request(const struct config *cfg, const char *what);
+
+/* Seconds that never jump: schedules do not follow clock changes. */
+time_t	mono(void);
 
 #endif

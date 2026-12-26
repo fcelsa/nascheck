@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Notifications: the daemon runs a program of yours (`notify_command`)
+  when a problem appears, becomes critical or is over, and once a week
+  while it stays critical. Samples for Pushover, ntfy and mail;
+  `nascheck notify` sends a test.
+
 ## 1.1.0 — 2026-12-24
 
 - ECC memory errors since boot, from EDAC on Linux and the machine check

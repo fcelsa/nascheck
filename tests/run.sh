@@ -91,6 +91,70 @@ else
 fi
 rm -rf "$tmp"
 
+# Notifications: a daemon started at different times, with problems that
+# come and go; the program writes down what it gets.
+tmp=$(mktemp -d)
+cat >"$tmp/program" <<EOF
+#!/bin/sh
+[ ! -e "$tmp/broken" ] || { echo "no network"; exit 3; }
+{ echo "\$NASCHECK_LEVEL|\${NASCHECK_SUBJECT#*: }"; cat; } >>"$tmp/told"
+EOF
+chmod 755 "$tmp/program"
+printf 'database %s/db/nascheck.db\nsocket %s/nascheck.sock\n' \
+    "$tmp" "$tmp" >"$tmp/conf"
+# Not nobody, who cannot enter $tmp when root runs the tests; and no limit
+# on the scrubs, whose age depends on today.
+printf 'notify_command %s/program\nnotify_user %s\nscrub_max_age -\n' \
+    "$tmp" "$(id -un)" >>"$tmp/conf"
+mkdir "$tmp/good"
+cp "$dir"/fixtures/*.* "$tmp/good"
+cp "$dir/fixtures/zpool-status-online-int.json" \
+    "$tmp/good/zpool-status-int.json"
+now=$(date +%s)
+# at SECONDS FIXTURES TITLE [COMMAND]: one life of the daemon.
+at() {
+	echo "== $3"
+	: >"$tmp/told"
+	NASCHECK_NOW=$((now + $1)) NASCHECK_FIXTURES=$2 \
+	    "$prog" -c "$tmp/conf" daemon 2>/dev/null &
+	pid=$!
+	i=0
+	while [ ! -S "$tmp/nascheck.sock" ] && [ "$i" -lt 50 ]; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+	"$prog" -c "$tmp/conf" "${4:-refresh}" 2>&1 | sed "s|$tmp|TMP|"
+	kill "$pid"
+	wait "$pid"
+	cat "$tmp/told"
+}
+{
+	bad=$dir/fixtures good=$tmp/good week=$((7 * 86400))
+	at 0 "$bad" "the first time: everything in one message"
+	at 600 "$bad" "nothing new after a restart"
+	at 1200 "$good" "solved, but it may come back"
+	at 1500 "$bad" "it came back: the same problem"
+	at 2000 "$good" "solved again"
+	at 4000 "$good" "solved for more than 30 minutes"
+	touch "$tmp/broken"
+	at 4600 "$bad" "back, and the program fails"
+	rm "$tmp/broken"
+	at 5200 "$bad" "tried again"
+	at $((5200 + week)) "$bad" "a week later: critical ones only"
+	at $((5800 + week)) "$bad" "a test" notify
+	touch "$tmp/broken"
+	at $((5900 + week)) "$bad" "a test that fails" notify
+	chmod 777 "$tmp/program"
+	at $((6000 + week)) "$bad" "a program that others can write" notify
+} >"$dir/notify.out" 2>&1
+if diff -u "$dir/expected/notify" "$dir/notify.out"; then
+	echo "ok   notify"
+else
+	echo "FAIL notify"
+	fail=1
+fi
+rm -rf "$tmp"
+
 # The terminal interface: one screen printed as text after some keys
 # (NASCHECK_TUI_SNAPSHOT), reading the disks directly (-l).
 TERM=xterm-256color

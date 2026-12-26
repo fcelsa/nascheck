@@ -89,6 +89,7 @@ Alt+digit, `@t` Tab, `@d` `@u` down and up, `@n` `@p` page down and up,
 | `daemon.c` | the daemon: one poll() loop, socket, syslog |
 | `data.c`, `db.c` | the set of disks and pools, live or from SQLite |
 | `smart.c`, `zfs.c`, `json.c`, `run.c` | running and parsing the tools |
+| `notify.c` | what was told, and the program that tells it |
 | `health.c`, `trend.c` | rules on the present; rules on the history |
 | `tui.c`, `page_*.c` | the interface; one module per page |
 | `sysinfo.c`, `sensors.c`, `pkgs.c` | machine, temperatures, packages |
@@ -102,6 +103,8 @@ Decisions to keep:
 - Pool sizes are usable space (`def_space`), not raw with parity.
 - ATA self-test hours are 16 bits: ages are computed modulo 65536.
 - SATA SSD wear attributes are found by name: ids differ among makers.
+- Finding codes (`health.h`) are stored in the database: only add at the
+  end.
 - Memory errors are counted since boot and read where they are shown,
   not stored by the daemon.
 - No SQLite newer than 3.34 (RHEL 9): no RETURNING.

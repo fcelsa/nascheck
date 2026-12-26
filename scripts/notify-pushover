@@ -1,0 +1,33 @@
+#!/bin/sh
+# nascheck notifications to a phone through Pushover (https://pushover.net).
+#
+# 1. Create an application on pushover.net: it gives an API token.
+# 2. As root, write the token and your user key in the file below, in the
+#    form curl reads, and let only root and nobody's group read it:
+#
+#	form-string = "token=YOUR_API_TOKEN"
+#	form-string = "user=YOUR_USER_KEY"
+#
+#	chown root:nobody FILE; chmod 0640 FILE     (root:nogroup on Debian)
+#
+# 3. In nascheck.conf: notify_command, with the full path of this file.
+#    Then "nascheck notify" sends a test.
+
+keys=/usr/local/etc/nascheck-pushover.conf
+
+[ -r "$keys" ] || { echo "cannot read $keys"; exit 1; }
+
+# A critical problem passes the quiet hours; good news makes no sound.
+case $NASCHECK_LEVEL in
+CRITICAL)	priority=1 ;;
+WARNING)	priority=0 ;;
+*)		priority=-1 ;;
+esac
+
+# The keys are in a file, not in the arguments, which anyone can see in ps.
+exec curl --silent --show-error --fail-with-body --max-time 30 \
+    --config "$keys" \
+    --form-string "title=$(printf %s "$NASCHECK_SUBJECT" | cut -c 1-250)" \
+    --form-string "message=$(head -c 1024)" \
+    --form-string "priority=$priority" \
+    https://api.pushover.net/1/messages.json

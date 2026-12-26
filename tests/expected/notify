@@ -1,0 +1,46 @@
+== the first time: everything in one message
+CRITICAL|CRITICAL: 9 changes
+CRITICAL  backup   pool is DEGRADED
+CRITICAL  backup   da2 is OFFLINE
+CRITICAL  backup   2 permanent errors in files (zpool status -v)
+WARNING   ada0     Reallocated_Sector_Ct 8 (limit 1)
+WARNING   ada1     no self-test in the log
+WARNING   tank     gpt/disk1: 0 read, 0 write, 3 checksum errors
+WARNING   tank     used 85% (limit 80)
+WARNING   tank     snapshots hold 808G, 23% of the used space: deleting old ones frees it
+WARNING   backup   da3: 2 read, 0 write, 0 checksum errors
+== nothing new after a restart
+== solved, but it may come back
+== it came back: the same problem
+== solved again
+== solved for more than 30 minutes
+OK|RESOLVED: 7 changes
+GONE      backup   pool is DEGRADED
+GONE      backup   da2 is OFFLINE
+GONE      backup   da3: 2 read, 0 write, 0 checksum errors
+GONE      backup   2 permanent errors in files (zpool status -v)
+RESOLVED  tank     gpt/disk1: 0 read, 0 write, 3 checksum errors
+RESOLVED  tank     used 85% (limit 80)
+RESOLVED  tank     snapshots hold 808G, 23% of the used space: deleting old ones frees it
+== back, and the program fails
+== tried again
+CRITICAL|CRITICAL: 7 changes
+CRITICAL  backup   pool is DEGRADED
+CRITICAL  backup   da2 is OFFLINE
+CRITICAL  backup   2 permanent errors in files (zpool status -v)
+WARNING   backup   da3: 2 read, 0 write, 0 checksum errors
+WARNING   tank     gpt/disk1: 0 read, 0 write, 3 checksum errors
+WARNING   tank     used 85% (limit 80)
+WARNING   tank     snapshots hold 808G, 23% of the used space: deleting old ones frees it
+== a week later: critical ones only
+CRITICAL|CRITICAL: 3 changes
+CRITICAL  backup   pool is DEGRADED, for 7 days
+CRITICAL  backup   da2 is OFFLINE, for 7 days
+CRITICAL  backup   2 permanent errors in files (zpool status -v), for 7 days
+== a test
+OK|OK: test
+A test message from nascheck: notifications work.
+== a test that fails
+nascheck: daemon: error: exit 3: no network
+== a program that others can write
+nascheck: daemon: error: TMP/program: others can write it: not run

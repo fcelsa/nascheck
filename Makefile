@@ -26,7 +26,7 @@ SQLITE_LIBS=	-L${LOCALBASE}/lib -lsqlite3
 CURSES_LIBS=	-lncursesw
 
 SRCS=		src/main.c src/config.c src/daemon.c src/data.c src/db.c src/ecc.c \
-		src/health.c src/json.c src/run.c src/smart.c src/zfs.c \
+		src/health.c src/json.c src/notify.c src/run.c src/smart.c src/zfs.c \
 		src/tui.c src/page_disks.c src/page_health.c src/page_packages.c \
 		src/page_system.c \
 		src/pkgs.c src/sensors.c src/sysinfo.c src/trend.c
@@ -46,7 +46,7 @@ ${PROG}: ${OBJS}
 	${CC} ${NC_CPPFLAGS} ${NC_CFLAGS} ${CPPFLAGS} ${CFLAGS} -c $< -o $@
 
 ${OBJS}: src/config.h src/daemon.h src/data.h src/db.h src/ecc.h src/health.h \
-		src/json.h src/pkgs.h src/run.h src/sensors.h src/smart.h \
+		src/json.h src/notify.h src/pkgs.h src/run.h src/sensors.h src/smart.h \
 		src/sysinfo.h src/trend.h \
 		src/tui.h src/wcurses.h src/zfs.h vendor/yyjson/yyjson.h
 
@@ -68,7 +68,8 @@ static: clean
 BINDIST=	${PROG}-${VERSION}-$$(uname -s | tr A-Z a-z)-$$(uname -m)
 bindist: ${PROG}
 	d=${BINDIST}; rm -rf "$$d" && mkdir "$$d" && \
-	cp ${PROG} nascheck.conf.sample README.md LICENSE "$$d" && \
+	cp ${PROG} nascheck.conf.sample README.md LICENSE \
+	    scripts/notify-* "$$d" && \
 	if [ "$$(uname -s)" = FreeBSD ]; then \
 		${SUBST} service/nascheck.in > "$$d/nascheck.rc"; \
 	else \
@@ -87,6 +88,8 @@ install: ${PROG}
 	install -d ${DESTDIR}${SYSCONFDIR}
 	install -m 0644 nascheck.conf.sample \
 	    ${DESTDIR}${SYSCONFDIR}/nascheck.conf.sample
+	install -d ${DESTDIR}${PREFIX}/share/nascheck
+	install -m 0755 scripts/notify-* ${DESTDIR}${PREFIX}/share/nascheck
 	if [ "$$(uname -s)" = FreeBSD ]; then \
 		install -d ${DESTDIR}${SYSCONFDIR}/rc.d; \
 		${SUBST} service/nascheck.in > ${DESTDIR}${SYSCONFDIR}/rc.d/nascheck; \
@@ -102,6 +105,7 @@ uninstall:
 	    ${DESTDIR}${SYSCONFDIR}/nascheck.conf.sample \
 	    ${DESTDIR}${SYSCONFDIR}/rc.d/nascheck \
 	    ${DESTDIR}${SYSTEMDDIR}/nascheck.service
+	rm -rf ${DESTDIR}${PREFIX}/share/nascheck
 
 clean:
 	rm -f ${PROG} ${OBJS} tests/*.out

@@ -19,7 +19,9 @@
 #include "daemon.h"
 #include "db.h"
 #include "health.h"
+#include "notify.h"
 #include "smart.h"
+#include "trend.h"
 #include "zfs.h"
 
 /*
@@ -78,8 +80,7 @@ on_signal(int sig)
 	errno = saved;
 }
 
-/* Seconds that never jump: schedules do not follow clock changes. */
-static time_t
+time_t
 mono(void)
 {
 	struct timespec ts;
@@ -412,12 +413,15 @@ fail:
 	db_rollback(&dm->db);
 }
 
-/* Answer one request on the socket: "refresh" reads all disks now. */
+/*
+ * Answer one request on the socket: "refresh" reads all disks now, "notify"
+ * sends a test notification.
+ */
 static void
 serve_client(struct daemon *dm)
 {
 	static const char ok[] = "ok\n", bad[] = "error: unknown request\n";
-	char req[32];
+	char req[32], err[200], line[256];
 	ssize_t n;
 	int fd;
 
@@ -433,6 +437,12 @@ serve_client(struct daemon *dm)
 	if (strcmp(req, "refresh\n") == 0) {
 		collect(dm, 1);
 		n = write(fd, ok, sizeof(ok) - 1);
+	} else if (strcmp(req, "notify\n") == 0) {
+		if (notify_test(&dm->cfg, &dm->db, err, sizeof(err)) == 0)
+			snprintf(line, sizeof(line), "%s", ok);
+		else
+			snprintf(line, sizeof(line), "error: %s\n", err);
+		n = write(fd, line, strlen(line));
 	} else {
 		n = write(fd, bad, sizeof(bad) - 1);
 	}
@@ -469,6 +479,8 @@ next_timeout(const struct daemon *dm)
 	for (i = 0; i < dm->n; i++)
 		if (dm->slots[i].next_full < next)
 			next = dm->slots[i].next_full;
+	if (notify_deadline() != 0 && notify_deadline() < next)
+		next = notify_deadline();
 	if (next <= now)
 		return 0;
 	return next - now > INT_MAX / 1000 ? INT_MAX : (int)(next - now) * 1000;
@@ -487,7 +499,8 @@ setup_signals(void)
 	sigemptyset(&sa.sa_mask);
 	if (sigaction(SIGTERM, &sa, NULL) == -1 ||
 	    sigaction(SIGINT, &sa, NULL) == -1 ||
-	    sigaction(SIGHUP, &sa, NULL) == -1)
+	    sigaction(SIGHUP, &sa, NULL) == -1 ||
+	    sigaction(SIGCHLD, &sa, NULL) == -1)
 		return -1;
 	sa.sa_handler = SIG_IGN;	/* a client that went away */
 	return sigaction(SIGPIPE, &sa, NULL);
@@ -501,7 +514,7 @@ daemon_run(const struct config *cfg, const char *conf_path)
 	struct group *gr;
 	gid_t gid = (gid_t)-1;
 	char sig;
-	int stop = 0;
+	int stop = 0, fresh;
 
 	memset(&dm, 0, sizeof(dm));
 	dm.cfg = *cfg;
@@ -539,6 +552,8 @@ daemon_run(const struct config *cfg, const char *conf_path)
 	}
 	syslog(LOG_NOTICE, "started, database %s", cfg->database);
 
+	/* Listing the snapshots may read the disks: once a day is enough. */
+	trend_keep_snapshots(cfg->smart_interval);
 	dm.next_scan = dm.next_temp = mono();
 	pfd[0].fd = sig_pipe[0];
 	pfd[0].events = POLLIN;
@@ -552,25 +567,37 @@ daemon_run(const struct config *cfg, const char *conf_path)
 		while (read(sig_pipe[0], &sig, 1) == 1) {
 			if (sig == SIGHUP)
 				reload(&dm);
-			else
+			else if (sig != SIGCHLD)
 				stop = 1;
 		}
 		if (stop)
 			break;
-		if (pfd[1].revents & POLLIN)
+		notify_poll(&dm.db);
+		fresh = 0;
+		if (pfd[1].revents & POLLIN) {
 			serve_client(&dm);
+			fresh = 1;
+		}
 		/* A scan reads every disk; between scans only those due. */
-		if (mono() >= dm.next_scan)
+		if (mono() >= dm.next_scan) {
 			collect(&dm, 1);
-		else if (any_due(&dm, mono()))
+			fresh = 1;
+		} else if (any_due(&dm, mono())) {
 			collect(&dm, 0);
-		if (mono() >= dm.next_temp)
+			fresh = 1;
+		}
+		if (mono() >= dm.next_temp) {
 			sample_temps(&dm);
+			fresh = 1;
+		}
+		if (fresh)
+			notify_cycle(&dm.cfg, &dm.db);
 	}
 
 	syslog(LOG_NOTICE, "stopped");
 	close(dm.listen_fd);
 	unlink(cfg->socket);
+	notify_fini(&dm.db);
 	db_close(&dm.db);
 	buf_free(&dm.b);
 	free(dm.slots);
@@ -579,19 +606,19 @@ daemon_run(const struct config *cfg, const char *conf_path)
 }
 
 int
-daemon_refresh(const struct config *cfg)
+daemon_request(const struct config *cfg, const char *what)
 {
-	static const char req[] = "refresh\n";
-	char reply[64];
+	char req[32], reply[256];
 	ssize_t n = -1;
 	int fd;
 
+	snprintf(req, sizeof(req), "%s\n", what);
 	if ((fd = connect_socket(cfg->socket)) == -1) {
 		fprintf(stderr, "nascheck: cannot reach the daemon at %s: %s\n",
 		    cfg->socket, strerror(errno));
 		return -1;
 	}
-	if (write(fd, req, sizeof(req) - 1) != (ssize_t)(sizeof(req) - 1) ||
+	if (write(fd, req, strlen(req)) != (ssize_t)strlen(req) ||
 	    wait_readable(fd, REFRESH_TIMEOUT_MS) == -1 ||
 	    (n = read(fd, reply, sizeof(reply) - 1)) <= 0) {
 		fprintf(stderr, "nascheck: no answer from the daemon: %s\n",

@@ -33,6 +33,7 @@ usage(FILE *f)
 	    "                     2 critical, 3 unknown\n"
 	    "  daemon             collect data in the background (as root)\n"
 	    "  refresh            ask the daemon to read all disks now\n"
+	    "  notify             ask the daemon for a test notification\n"
 	    "\n"
 	    "  -c config  configuration file (default " NASCHECK_CONF ")\n"
 	    "  -l         read the disks, not the daemon's database (root)\n"
@@ -370,7 +371,7 @@ main(int argc, char **argv)
 	}
 	if (strcmp(cmd, "status") != 0 && strcmp(cmd, "check") != 0 &&
 	    ((strcmp(cmd, "daemon") != 0 && strcmp(cmd, "refresh") != 0 &&
-	    strcmp(cmd, "tui") != 0) || argc > 1)) {
+	    strcmp(cmd, "notify") != 0 && strcmp(cmd, "tui") != 0) || argc > 1)) {
 		usage(stderr);
 		return EXIT_USAGE;
 	}
@@ -387,8 +388,8 @@ main(int argc, char **argv)
 		return tui_run(&cfg, live);
 	if (strcmp(cmd, "daemon") == 0)
 		return daemon_run(&cfg, conf);
-	if (strcmp(cmd, "refresh") == 0)
-		return daemon_refresh(&cfg) == 0 ? 0 : 1;
+	if (strcmp(cmd, "refresh") == 0 || strcmp(cmd, "notify") == 0)
+		return daemon_request(&cfg, cmd) == 0 ? 0 : 1;
 	if (strcmp(cmd, "check") == 0) {
 		rc = cmd_check(&cfg, &b, argv + 1, (size_t)argc - 1, live,
 		    quiet);

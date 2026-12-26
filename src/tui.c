@@ -402,7 +402,7 @@ tui_refresh_disks(struct tui *t)
 		snprintf(t->msg, sizeof(t->msg), "reading the disks...");
 		draw(t);
 		snprintf(t->msg, sizeof(t->msg), "%s",
-		    daemon_refresh(t->cfg) == 0 ? "disks read" :
+		    daemon_request(t->cfg, "refresh") == 0 ? "disks read" :
 		    "daemon unreachable");
 	}
 	load(t);

@@ -27,6 +27,21 @@ standby_retry		1h	# a disk in standby is tried again after this
 wake_after		7d	# then woken up if its report is older
 temp_keep		90d	# temperature samples older than this are deleted
 
+# --- Notifications --------------------------------------------------------
+# "service nascheck reload" applies them, "nascheck notify" sends a test.
+
+# A program the daemon runs when a problem appears, becomes critical or is
+# over: the message on its standard input, NASCHECK_SUBJECT, NASCHECK_LEVEL
+# (OK, WARNING, CRITICAL) and NASCHECK_HOST in its environment. Samples for
+# Pushover, ntfy and mail are in /usr/local/share/nascheck. Only root may
+# be able to write it. Unset: no notifications.
+#notify_command		/usr/local/etc/nascheck-notify
+
+# The user it runs as, and how often a problem that stays critical is told
+# again ("-": never).
+notify_user		nobody
+notify_repeat		7d
+
 # --- Rules ----------------------------------------------------------------
 
 # Temperature in Celsius. "auto" uses the limits the disk reports itself

@@ -31,6 +31,9 @@ static const struct config defaults = {
 	.standby_retry = HOUR,
 	.wake_after = 7 * DAY,
 	.temp_keep = 90 * DAY,
+	.notify_command = "",
+	.notify_user = "nobody",
+	.notify_repeat = 7 * DAY,
 	.temp_hdd = { 45, 55 },
 	.temp_ssd = { 60, 70 },
 	.temp_nvme = { LIMIT_AUTO, LIMIT_AUTO },
@@ -229,6 +232,17 @@ parse_line(struct config *c, char *line, int *ata_replaced, const char **key)
 		    sizeof(c->socket));
 	if (strcmp(tok[0], "group") == 0)
 		return parse_string(tok + 1, n - 1, c->group, sizeof(c->group));
+	if (strcmp(tok[0], "notify_command") == 0) {
+		if (n == 2 && tok[1][0] != '/')
+			return "expected the full path of a program";
+		return parse_string(tok + 1, n - 1, c->notify_command,
+		    sizeof(c->notify_command));
+	}
+	if (strcmp(tok[0], "notify_user") == 0)
+		return parse_string(tok + 1, n - 1, c->notify_user,
+		    sizeof(c->notify_user));
+	if (strcmp(tok[0], "notify_repeat") == 0)
+		return parse_age(tok, n, &c->notify_repeat);
 	for (i = 0; i < sizeof(durations) / sizeof(durations[0]); i++) {
 		if (strcmp(tok[0], durations[i].key) != 0)
 			continue;

@@ -34,6 +34,11 @@ struct config {
 	int64_t		wake_after;	/* then wake it if its report is older */
 	int64_t		temp_keep;	/* temperature samples kept this long */
 
+	/* Notifications */
+	char		notify_command[CONFIG_PATH_MAX]; /* "" for none */
+	char		notify_user[32];
+	int64_t		notify_repeat;	/* of critical problems, or LIMIT_OFF */
+
 	/* Rules */
 	struct limit	temp_hdd;		/* Celsius */
 	struct limit	temp_ssd;
