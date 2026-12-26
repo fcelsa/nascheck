@@ -20,7 +20,7 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Static binary, built on Alpine (musl)
         run: |
           docker run --rm -v "$PWD:/src" -w /src alpine:3.22 sh -ec '
@@ -39,7 +39,7 @@ jobs:
               NASCHECK_SYSCTL=tests/fake-sysctl NASCHECK_TUI_SNAPSHOT=@2 \
               ./nascheck -l -c tests/conf/base.conf | tee /tmp/page
           grep -q 'Uptime' /tmp/page
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: linux-${{ matrix.runner }}
           path: nascheck-*.tar.gz
@@ -48,7 +48,7 @@ jobs:
   freebsd:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Static binary, built on FreeBSD 15.1
         uses: vmactions/freebsd-vm@v1
         with:
@@ -72,7 +72,7 @@ jobs:
             ./nascheck -V
             make test
             make bindist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: freebsd
           path: nascheck-*.tar.gz
@@ -83,8 +83,8 @@ jobs:
     needs: [linux, freebsd]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
         with:
           path: dist
           merge-multiple: true

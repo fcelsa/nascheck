@@ -60,7 +60,7 @@ environment variables:
 
 | Variable | Effect |
 | --- | --- |
-| `NASCHECK_SMARTCTL`, `_ZPOOL`, `_ZFS`, `_SYSCTL` | stand-in commands |
+| `NASCHECK_SMARTCTL`, `_ZPOOL`, `_ZFS`, `_SYSCTL` | stand-in commands; with the first the daemon logs nothing |
 | `NASCHECK_FIXTURES` | directory the stand-ins replay |
 | `NASCHECK_ROOT` | fake `/`: package databases, sensors, EDAC, `mca-records`, `bin/` |
 | `NASCHECK_NOW` | time (epoch) at which reports are judged |

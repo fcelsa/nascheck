@@ -539,6 +539,9 @@ daemon_run(const struct config *cfg, const char *conf_path)
 	dm.listen_fd = -1;
 	openlog("nascheck", LOG_PID | (isatty(STDERR_FILENO) ? LOG_PERROR : 0),
 	    LOG_DAEMON);
+	/* The tests make problems up: keep them out of the system's log. */
+	if (getenv("NASCHECK_SMARTCTL") != NULL)
+		setlogmask(LOG_MASK(LOG_EMERG));
 	umask(027);
 	if (setenv("PATH", DAEMON_PATH, 1) == -1) {
 		syslog(LOG_ERR, "setenv: %s", strerror(errno));

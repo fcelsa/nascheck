@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `make test` no longer writes made-up problems in the system's log.
+
 ## 1.2.0 — 2026-12-26
 
 - Notifications: the daemon runs a program of yours (`notify_command`)

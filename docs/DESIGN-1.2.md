@@ -1,8 +1,10 @@
 # Design of 1.2: notifications and visible actions
 
-Approved on 2026-12-26. nascheck 1.1 says that something is wrong to
-whoever opens it. 1.2 tells the owner by itself, and helps to act: it
-explains, shows the command and, once confirmed, runs it in the open.
+Approved on 2026-12-26 and released as 1.2.0 on the same day. It stays as
+the reason behind the choices; README.md says how things work. nascheck 1.1
+says that something is wrong to whoever opens it. 1.2 tells the owner by
+itself, and helps to act: it explains, shows the command and, once
+confirmed, runs it in the open.
 
 In 1.2: notifications, the action mechanism, scrubs, snapshots, an
 explanation of every problem. Later: Samba shares, the snapshot policy of

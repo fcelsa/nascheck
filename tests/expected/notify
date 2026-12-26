@@ -30,6 +30,7 @@ RESOLVED  tank     gpt/disk1: 0 read, 0 write, 3 checksum errors
 RESOLVED  tank     used 85% (limit 80)
 RESOLVED  tank     snapshots hold 808G, 23% of the used space: deleting old ones frees it
 == back, and the program fails
+== it never ends: killed when the daemon stops
 == tried again
 CRITICAL|CRITICAL: 7 changes
 CRITICAL  backup   pool is DEGRADED

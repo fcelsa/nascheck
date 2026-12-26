@@ -21,9 +21,9 @@ self-test fails, CRC errors that point to a cable rather than to a disk,
 and a pool whose snapshots had stopped months ago.
 
 The code was written by Claude (Anthropic's Claude Opus 5.5, at high
-effort), directed by me and tried on a real NAS: FreeBSD 15.1, 12 disks,
-four ZFS pools. A test suite runs it on FreeBSD and on seven Linux
-distributions.
+effort, then 5.6), directed by me and tried on a real NAS: FreeBSD 15.1,
+12 disks, four ZFS pools. A test suite runs it on FreeBSD and on seven
+Linux distributions.
 
 ## What it does
 
@@ -85,6 +85,20 @@ make install     # program, sample configuration, rc.d script or
 
 `make sanitize` rebuilds with AddressSanitizer and UBSan and runs the tests.
 
+## Upgrading
+
+Install the new version over the old one, from the sources or from an
+archive, and restart the daemon:
+
+```sh
+make install
+service nascheck restart        # Linux: systemctl daemon-reload
+                                #        systemctl restart nascheck
+```
+
+`nascheck.conf` and the history are kept. New keywords have defaults: see
+`nascheck.conf.sample`, which is replaced, for what a version adds.
+
 ## The interface
 
 `nascheck` without a command opens a terminal interface in the style of
@@ -110,9 +124,9 @@ local address and vdev labels (which may hold serial numbers).
   sensors (hwmon or thermal zones on Linux, coretemp/amdtemp and ACPI
   zones on FreeBSD), one row per chip, colored by the chip's own limits;
   uptime. It is read when the page is first shown and on `r`.
-- **Packages** (page 3): the packages installed (pkg, dpkg or rpm) with a
-  search that is always active: every word typed must match the name or
-  the description; the best matches come first (exact name, prefix,
+- **Packages** (page 3): the packages installed, from the managers in the
+  table below, with a search that is always active: every word typed must
+  match the name or the description; the best matches come first (exact name, prefix,
   name, description, then letters in order: `zfst` finds `zfs-stats`) and
   the matching text is highlighted. Each package is marked as installed
   by hand (●), as a dependency (○) or part of the base system (◆), with

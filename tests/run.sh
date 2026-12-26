@@ -96,6 +96,7 @@ rm -rf "$tmp"
 tmp=$(mktemp -d)
 cat >"$tmp/program" <<EOF
 #!/bin/sh
+[ ! -e "$tmp/slow" ] || sleep 60
 [ ! -e "$tmp/broken" ] || { echo "no network"; exit 3; }
 { echo "\$NASCHECK_LEVEL|\${NASCHECK_SUBJECT#*: }"; cat; } >>"$tmp/told"
 EOF
@@ -139,6 +140,9 @@ at() {
 	touch "$tmp/broken"
 	at 4600 "$bad" "back, and the program fails"
 	rm "$tmp/broken"
+	touch "$tmp/slow"
+	at 4900 "$bad" "it never ends: killed when the daemon stops"
+	rm "$tmp/slow"
 	at 5200 "$bad" "tried again"
 	at $((5200 + week)) "$bad" "a week later: critical ones only"
 	at $((5800 + week)) "$bad" "a test" notify
