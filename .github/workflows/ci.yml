@@ -69,6 +69,7 @@ jobs:
 
   freebsd:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Build, test and run the service on FreeBSD
@@ -87,6 +88,8 @@ jobs:
             chmod 755 /usr/local/etc/nascheck-notify
             echo "notify_command /usr/local/etc/nascheck-notify" \
                 >/usr/local/etc/nascheck.conf
+            # A failure must stop it, or it keeps the session open forever.
+            trap 'service nascheck stop' EXIT
             service nascheck start
             sleep 2
             service nascheck status
@@ -143,7 +146,7 @@ jobs:
             grep old /citank/.zfs/snapshot/ci/old
             keys G@r@rh@r >/dev/null
             zfs holds -H citank@ci | grep nascheck
-            keys G@r@rdci@r | grep 'It cannot be destroyed'
+            keys G@r@rd | grep 'It cannot be destroyed'
             zfs list citank@ci
             keys G@r@rh@r >/dev/null
             keys G@r@rdci@r
@@ -151,6 +154,7 @@ jobs:
             zpool destroy citank
             service nascheck reload
             service nascheck stop
+            trap - EXIT
             ls -l /var/db/nascheck
             grep nascheck /var/log/messages
             # The daemon must not have logged any error of its own.
